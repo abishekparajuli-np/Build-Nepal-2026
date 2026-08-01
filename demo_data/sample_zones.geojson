@@ -1,0 +1,205 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "Z001",
+        "health_class": "healthy",
+        "mean_index": 0.342,
+        "area_m2": 1250.5,
+        "status": "healthy",
+        "confidence": 0.95,
+        "disease_label": null,
+        "recommended_action": "No action required."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.3,
+              27.7
+            ],
+            [
+              85.302,
+              27.7
+            ],
+            [
+              85.302,
+              27.702
+            ],
+            [
+              85.3,
+              27.702
+            ],
+            [
+              85.3,
+              27.7
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "Z002",
+        "health_class": "moderate",
+        "mean_index": 0.128,
+        "area_m2": 890.2,
+        "status": "water_stress",
+        "confidence": 0.78,
+        "disease_label": null,
+        "recommended_action": "Irrigate zone within 24 hours."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.302,
+              27.7
+            ],
+            [
+              85.304,
+              27.7
+            ],
+            [
+              85.304,
+              27.702
+            ],
+            [
+              85.302,
+              27.702
+            ],
+            [
+              85.302,
+              27.7
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "Z003",
+        "health_class": "stressed",
+        "mean_index": 0.021,
+        "area_m2": 430.8,
+        "status": "disease",
+        "confidence": 0.87,
+        "disease_label": "Tomato___Early_blight",
+        "recommended_action": "Inspect zone \u2014 possible Early Blight detected."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.3,
+              27.702
+            ],
+            [
+              85.301,
+              27.702
+            ],
+            [
+              85.301,
+              27.703
+            ],
+            [
+              85.3,
+              27.703
+            ],
+            [
+              85.3,
+              27.702
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "Z004",
+        "health_class": "healthy",
+        "mean_index": 0.287,
+        "area_m2": 1580.1,
+        "status": "healthy",
+        "confidence": 0.92,
+        "disease_label": null,
+        "recommended_action": "No action required."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.301,
+              27.702
+            ],
+            [
+              85.304,
+              27.702
+            ],
+            [
+              85.304,
+              27.704
+            ],
+            [
+              85.301,
+              27.704
+            ],
+            [
+              85.301,
+              27.702
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "zone_id": "Z005",
+        "health_class": "moderate",
+        "mean_index": 0.095,
+        "area_m2": 620.4,
+        "status": "water_stress",
+        "confidence": 0.65,
+        "disease_label": null,
+        "recommended_action": "Manual inspection recommended."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              85.304,
+              27.7
+            ],
+            [
+              85.306,
+              27.7
+            ],
+            [
+              85.306,
+              27.703
+            ],
+            [
+              85.304,
+              27.703
+            ],
+            [
+              85.304,
+              27.7
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}
