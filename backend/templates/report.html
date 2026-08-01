@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>FarmWatch Report</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 20mm;
+            @top-right { content: "FarmWatch Analysis Report"; font-size: 10pt; color: #228B22; }
+            @bottom-center { content: counter(page); }
+        }
+        body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; line-height: 1.5; }
+        header { border-bottom: 3px solid #228B22; margin-bottom: 20px; padding-bottom: 10px; }
+        h1 { color: #228B22; margin: 0; }
+        h2 { color: #2e8b57; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 30px; }
+        .grid-container { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; color: #228B22; }
+        .highlight { font-weight: bold; color: #d9534f; }
+        .map-snapshot, .thermal-map { width: 100%; max-height: 300px; object-fit: cover; border: 1px solid #ccc; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>FarmWatch Analysis Report</h1>
+    <p>Field ID: {{ field_id | default('Unknown Field') }} | Date: {{ date | default('2026-08-01') }}</p>
+</header>
+
+<section>
+    <h2>Executive Summary</h2>
+    <p>{{ summary | default('No summary available.') }}</p>
+</section>
+
+<div class="grid-container">
+    <section>
+        <h2>Field Health Map</h2>
+        {% if map_image %}
+        <img src="{{ map_image }}" class="map-snapshot" alt="Field Map">
+        {% else %}
+        <p>No map available.</p>
+        {% endif %}
+    </section>
+
+    <section>
+        <h2>Thermal Findings</h2>
+        {% if thermal %}
+        <img src="{{ thermal.false_color_png }}" class="thermal-map" alt="Thermal Map">
+        <ul>
+            <li>Mean Temp: {{ "%.2f"|format(thermal.metrics.t_mean) }}°C</li>
+            <li>Max Temp Diff (MTD): {{ "%.2f"|format(thermal.metrics.mtd) }}°C</li>
+            <li>CWSI: {{ "%.2f"|format(thermal.metrics.cwsi) }}</li>
+            <li>Hotspots Detected: {{ thermal.hotspots_count }}</li>
+        </ul>
+        {% else %}
+        <p>No thermal data available.</p>
+        {% endif %}
+    </section>
+</div>
+
+<section>
+    <h2>Zone Analysis & Recommendations</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Zone ID</th>
+                <th>Class</th>
+                <th>Disease Detected</th>
+                <th>Confidence</th>
+                <th>Action Recommended</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for zone in zones %}
+            <tr>
+                <td>{{ zone.zone_id[:8] }}</td>
+                <td>{{ zone.class }}</td>
+                <td class="{% if zone.disease_label != 'healthy' %}highlight{% endif %}">{{ zone.disease_label }}</td>
+                <td>{{ "%.2f"|format(zone.confidence) }}</td>
+                <td>{{ zone.recommended_action }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5">No zones detected.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,136 @@
+.zone-popup {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  min-width: 220px;
+  padding: 0.25rem;
+}
+
+.zone-popup-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.zone-id {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: #1B2D1B;
+}
+
+.health-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.6rem;
+  border-radius: 20px;
+  white-space: nowrap;
+}
+
+.zone-popup-stats {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.popup-stat {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  background: rgba(216, 243, 220, 0.3);
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+}
+
+.popup-stat-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.6;
+}
+
+.popup-stat-value {
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #2d6a4f;
+}
+
+.zone-popup-disease {
+  background: rgba(255, 243, 205, 0.4);
+  border-radius: 8px;
+  padding: 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.disease-header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.4rem;
+}
+
+.disease-icon {
+  font-size: 1rem;
+}
+
+.disease-status {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #856404;
+}
+
+.confidence-section {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.confidence-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.6;
+  flex-shrink: 0;
+}
+
+.confidence-bar-track {
+  flex: 1;
+  height: 6px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.confidence-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.confidence-value {
+  font-size: 0.75rem;
+  font-weight: 700;
+  min-width: 32px;
+  text-align: right;
+}
+
+.zone-popup-action {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  padding: 0.5rem;
+  background: linear-gradient(135deg, rgba(82, 183, 136, 0.1), rgba(216, 243, 220, 0.3));
+  border-radius: 8px;
+  border-left: 3px solid #52b788;
+}
+
+.action-icon {
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.action-text {
+  font-size: 0.8rem;
+  line-height: 1.3;
+  color: #2d6a4f;
+}
