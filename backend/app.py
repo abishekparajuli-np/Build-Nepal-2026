@@ -7,8 +7,9 @@ import uuid
 import json
 import logging
 import threading
+import time
 from typing import Dict, Any
-from flask import Flask, request, jsonify, send_file, render_template
+from flask import Flask, request, jsonify, send_file, render_template, Response
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
@@ -597,6 +598,224 @@ def get_thermal_analysis(session_id):
     return send_file(filepath, mimetype="application/json")
 
 
+# ========== THERMAL STREAM MONITORING ==========
+
+# Global thermal stream state
+thermal_streams: Dict[str, Any] = {}
+
+
+@app.route("/thermal-monitor")
+def thermal_monitor_page():
+    """Serve thermal monitoring web interface."""
+    return render_template("thermal_monitor.html")
+
+
+@app.route("/api/thermal-stream/start", methods=["POST"])
+def start_thermal_stream():
+    """Start a thermal stream monitoring session."""
+    data = request.get_json() or {}
+    stream_url = data.get("stream_url")
+    
+    if not stream_url:
+        return jsonify({"error": "stream_url is required"}), 400
+    
+    stream_id = str(uuid.uuid4())
+    
+    # Configuration from request or defaults
+    config_data = {
+        "t_min": data.get("t_min", 20.0),
+        "t_max": data.get("t_max", 45.0),
+        "t_wet": data.get("t_wet", 25.0),
+        "t_dry": data.get("t_dry", 35.0),
+        "history_size": data.get("history_size", 60),
+    }
+    
+    from processing.thermal_stream import ThermalStreamAnalyzer, StreamConfig
+    
+    stream_config = StreamConfig(**config_data)
+    analyzer = ThermalStreamAnalyzer(stream_config)
+    
+    # Store stream state
+    thermal_streams[stream_id] = {
+        "stream_url": stream_url,
+        "analyzer": analyzer,
+        "config": config_data,
+        "active": True,
+        "roi": None,
+    }
+    
+    logger.info(f"Started thermal stream {stream_id}: {stream_url}")
+    
+    return jsonify({
+        "stream_id": stream_id,
+        "config": config_data,
+        "message": "Thermal stream started"
+    }), 200
+
+
+@app.route("/api/thermal-stream/<stream_id>/stop", methods=["POST"])
+def stop_thermal_stream(stream_id):
+    """Stop a thermal stream monitoring session."""
+    if stream_id not in thermal_streams:
+        return jsonify({"error": "Stream not found"}), 404
+    
+    thermal_streams[stream_id]["active"] = False
+    
+    # Export final data
+    analyzer = thermal_streams[stream_id]["analyzer"]
+    stats = analyzer.get_statistics()
+    
+    del thermal_streams[stream_id]
+    
+    logger.info(f"Stopped thermal stream {stream_id}")
+    
+    return jsonify({
+        "message": "Stream stopped",
+        "final_stats": stats
+    }), 200
+
+
+@app.route("/api/thermal-stream/<stream_id>/roi", methods=["POST"])
+def set_thermal_roi(stream_id):
+    """Set ROI for thermal stream."""
+    if stream_id not in thermal_streams:
+        return jsonify({"error": "Stream not found"}), 404
+    
+    data = request.get_json() or {}
+    roi = data.get("roi")  # Expected: [x1, y1, x2, y2] or null
+    
+    if roi and len(roi) == 4:
+        thermal_streams[stream_id]["roi"] = tuple(roi)
+    else:
+        thermal_streams[stream_id]["roi"] = None
+    
+    return jsonify({"message": "ROI updated", "roi": roi}), 200
+
+
+@app.route("/api/thermal-stream/<stream_id>/stats", methods=["GET"])
+def get_thermal_stats(stream_id):
+    """Get current statistics for thermal stream."""
+    if stream_id not in thermal_streams:
+        return jsonify({"error": "Stream not found"}), 404
+    
+    analyzer = thermal_streams[stream_id]["analyzer"]
+    stats = analyzer.get_statistics()
+    
+    # Get latest analysis if available
+    latest = None
+    if analyzer.history:
+        last = analyzer.history[-1]
+        latest = {
+            "frame_number": last.frame_number,
+            "timestamp": last.timestamp,
+            "canopy_temp": last.canopy_temp,
+            "cwsi": last.cwsi,
+            "ig_index": last.ig_index,
+            "stress_level": last.stress_level,
+            "stress_color": last.stress_color,
+        }
+    
+    # Get trend
+    trend, trend_color = analyzer.get_trend()
+    
+    return jsonify({
+        "stats": stats,
+        "latest": latest,
+        "trend": trend,
+        "trend_color": trend_color,
+        "config": thermal_streams[stream_id]["config"],
+    }), 200
+
+
+@app.route("/api/thermal-stream/<stream_id>/export", methods=["GET"])
+def export_thermal_data(stream_id):
+    """Export thermal analysis data to CSV."""
+    if stream_id not in thermal_streams:
+        return jsonify({"error": "Stream not found"}), 404
+    
+    analyzer = thermal_streams[stream_id]["analyzer"]
+    
+    # Create temp file
+    import tempfile
+    fd, temp_path = tempfile.mkstemp(suffix=".csv")
+    os.close(fd)
+    
+    analyzer.export_history_csv(temp_path)
+    
+    return send_file(
+        temp_path,
+        mimetype="text/csv",
+        as_attachment=True,
+        download_name=f"thermal_analysis_{stream_id}.csv"
+    )
+
+
+def generate_thermal_frames(stream_id):
+    """
+    Generator for thermal video frames with analysis overlay.
+    
+    Yields MJPEG stream of analyzed frames.
+    """
+    if stream_id not in thermal_streams:
+        return
+    
+    stream_data = thermal_streams[stream_id]
+    stream_url = stream_data["stream_url"]
+    analyzer = stream_data["analyzer"]
+    
+    import cv2
+    cap = cv2.VideoCapture(stream_url)
+    
+    if not cap.isOpened():
+        logger.error(f"Failed to open thermal stream: {stream_url}")
+        return
+    
+    from processing.thermal_ui import ThermalMonitorUI
+    ui = ThermalMonitorUI(analyzer)
+    
+    try:
+        while stream_data["active"]:
+            ret, frame = cap.read()
+            if not ret:
+                time.sleep(0.1)
+                continue
+            
+            # Get ROI from stream state
+            roi = stream_data.get("roi")
+            
+            # Analyze frame
+            analysis = analyzer.analyze_frame(frame, roi=roi)
+            
+            # Render UI
+            display_frame = ui.render(frame, analysis)
+            
+            # Encode frame as JPEG
+            ret, buffer = cv2.imencode('.jpg', display_frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
+            if not ret:
+                continue
+            
+            frame_bytes = buffer.tobytes()
+            
+            # Yield frame in MJPEG format
+            yield (b'--frame\r\n'
+                   b'Content-Type: image/jpeg\r\n\r\n' + frame_bytes + b'\r\n')
+            
+    finally:
+        cap.release()
+
+
+@app.route("/api/thermal-stream/<stream_id>/video")
+def thermal_stream_video(stream_id):
+    """Stream thermal video with analysis overlay (MJPEG)."""
+    if stream_id not in thermal_streams:
+        return jsonify({"error": "Stream not found"}), 404
+    
+    return Response(
+        generate_thermal_frames(stream_id),
+        mimetype='multipart/x-mixed-replace; boundary=frame'
+    )
+
+
 if __name__ == "__main__":
-    logger.info("Starting FarmWatch API server on http://0.0.0.0:5000")
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    logger.info("Starting FarmWatch API server on http://0.0.0.0:5001")
+    app.run(host="0.0.0.0", port=5001, debug=True, threaded=True)

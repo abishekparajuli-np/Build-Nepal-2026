@@ -15,8 +15,9 @@
 | **Backend Framework** | Python 3.10+, Flask, RESTful JSON APIs |
 | **Geospatial Processing** | Rasterio, GeoPandas, NumPy, OpenCV, Shapely, GDAL |
 | **AI & Deep Learning** | PyTorch, torchvision (MobileNetV3-Small), ONNX, ONNX Runtime |
+| **Thermal Analysis** | OpenCV, NumPy, CWSI computation, real-time stream processing |
 | **Frontend UI** | HTML5, Tailwind CSS, JavaScript (ES6+), Leaflet.js / OpenLayers |
-| **Hardware & Protocol** | DJI Tello SDK, MAVLink protocol compatibility |
+| **Hardware & Protocol** | DJI Tello SDK, MAVLink protocol compatibility, Thermal cameras |
 
 ---
 
@@ -24,8 +25,8 @@
 
 ```
 +-------------------------------------------------------------------------------+
-|                             DRONE / SURVEY DATA                               |
-|          (DJI Tello / MAVLink UAVs - RGB Aerial Imagery & Telemetry)          |
+|                      DRONE / SURVEY DATA & THERMAL STREAMS                    |
+|     (DJI Tello / MAVLink UAVs - RGB Aerial Imagery, Thermal Cameras)         |
 +---------------------------------------+---------------------------------------+
                                         |
                                         v
@@ -38,7 +39,11 @@
 |  | (OpenCV / PIL)           |  | (Rasterio / GDAL) |  |  NDVI Map)         |  |
 |  +------------+-------------+  +---------+---------+  +---------+----------+  |
 |               |                          |                      |             |
-|               +--------------------------+----------------------+             |
+|  +------------+-------------+            |                      |             |
+|  | Thermal Stream Analyzer  |            |                      |             |
+|  | CWSI & Stress Indices    +------------+----------------------+             |
+|  | (Real-time monitoring)   |                                                 |
+|  +--------------------------+                                                 |
 |                                          |                                    |
 |                                          v                                    |
 |  +---------------------------------------+---------------------------------+  |
@@ -51,7 +56,7 @@
                                         v
 +---------------------------------------+---------------------------------------+
 |                             INTERACTIVE WEB UI                                |
-|        (Field Polygons, Heatmaps, Vegetation Indices & Disease Diagnostics)   |
+|   (Field Polygons, Heatmaps, Vegetation Indices, Disease & Thermal Analysis)  |
 +-------------------------------------------------------------------------------+
 ```
 
@@ -114,6 +119,8 @@ Navigate to `http://127.0.0.1:8000` in your web browser.
 | `GET` | `/api/orthomosaic` | Fetch stitched orthomosaic map metadata and GeoTIFF |
 | `GET` | `/api/ndvi` | Generate/retrieve VARI (pseudo-NDVI) vegetation map |
 | `POST` | `/api/disease-detect` | Run MobileNetV3-Small plant disease diagnosis on leaf sample |
+| `POST` | `/api/thermal/upload` | Upload thermal image for CWSI water stress analysis |
+| `GET` | `/api/thermal/{id}/analysis` | Retrieve thermal analysis results with stress indices |
 | `GET/POST`| `/api/fields` | Manage field polygon boundaries and crop records |
 | `GET` | `/api/analytics` | Summary statistics of vegetation health and disease hotspots |
 
@@ -152,6 +159,63 @@ python3 training/export_onnx.py \
     --opset 12
 ```
 This script exports the model graph and verifies numerical correctness using `onnxruntime`.
+
+---
+
+## Thermal Analysis & CWSI Monitoring
+
+FarmWatch includes real-time thermal analysis for monitoring plant water stress using thermal cameras. The system computes the **Crop Water Stress Index (CWSI)** and other thermal indices to detect irrigation needs before visible stress symptoms appear.
+
+### Features
+- **Real-time CWSI calculation** from thermal camera streams
+- **ROI selection** for targeted canopy analysis
+- **Multiple stress indices**: CWSI, Ig Index, CATD
+- **Historical trend tracking** and session statistics
+- **Professional monitoring UI** with live stress visualization
+
+### Quick Start
+
+#### 1. Setup Thermal Camera Stream (HikVision Example)
+1. Install "USB Camera" app on Android
+2. Enable IP camera server in app settings
+3. Configure FLV streaming with credentials
+4. Note the stream URL (e.g., `http://admin:12345@192.168.1.90:8081/live.flv`)
+
+#### 2. Run Thermal Monitor
+```bash
+cd backend
+python thermal_monitor.py --url "http://admin:12345@192.168.1.90:8081/live.flv" --output ./thermal_results
+```
+
+#### 3. Monitor & Analyze
+- **Click & Drag**: Select region of interest (ROI)
+- **R**: Reset session
+- **S**: Save analysis to CSV
+- **Q**: Quit
+
+### CWSI Interpretation
+
+| CWSI Range | Stress Level | Action |
+|------------|--------------|--------|
+| 0.0 - 0.2 | No Stress | Monitor normally |
+| 0.2 - 0.4 | Mild Stress | Monitor closely |
+| 0.4 - 0.6 | Moderate Stress | Irrigation recommended |
+| 0.6 - 0.8 | High Stress | Irrigate immediately |
+| 0.8 - 1.0 | Severe Stress | CRITICAL - Act now |
+
+### API Integration
+
+Upload thermal image:
+```bash
+curl -X POST http://localhost:5001/api/thermal/upload -F "file=@thermal_image.jpg"
+```
+
+Get analysis results:
+```bash
+curl http://localhost:5001/api/thermal/{session_id}/analysis
+```
+
+**For detailed documentation**, see [THERMAL_ANALYSIS.md](backend/THERMAL_ANALYSIS.md)
 
 ---
 

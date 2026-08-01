@@ -1,0 +1,16 @@
+# Video pipeline outputs & uploads
+backend/processed/
+backend/uploads/
+
+# Python environment & cache
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+.env
+
+# Frontend dependencies & builds
+frontend/node_modules/
+frontend/dist/
+.DS_Store
