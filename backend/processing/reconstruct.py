@@ -73,6 +73,271 @@ def write_ply(filepath: str, points: np.ndarray,
     logger.info(f"Wrote {n} points to {filepath}")
 
 
+def rescale_for_display(points: np.ndarray, target_extent: float = 20.0) -> np.ndarray:
+    """
+    Recenter and rescale a COPY of the point cloud for visualization only.
+
+    cv2.recoverPose() returns a unit-normalized translation vector, so raw
+    SfM point clouds are reconstructed at an arbitrary, usually tiny, scale
+    and can drift away from the world origin as poses are composed
+    incrementally. Viewers default their camera far from the origin at a
+    "real-world" scale (e.g. meters across a field), so an unscaled cloud
+    shows up as a miniscule, off-center speck.
+
+    This does NOT mutate the input or affect self.points_3d — camera poses
+    (self._all_poses) are still in the original coordinate frame, and VARI
+    reprojection depends on that consistency. Only call this on the array
+    you're about to write out for display/download.
+    """
+    if len(points) == 0:
+        return points
+
+    centroid = points.mean(axis=0)
+    centered = points - centroid
+
+    extent = centered.max(axis=0) - centered.min(axis=0)
+    max_extent = float(extent.max())
+
+    if max_extent < 1e-9:
+        return centered
+
+    scale = target_extent / max_extent
+    return centered * scale
+
+
+def build_delaunay_mesh(points: np.ndarray) -> Optional[np.ndarray]:
+    """
+    Build a triangle mesh over a roughly planar point cloud (e.g. a
+    downward-looking drone reconstruction of a field) so it can be rendered
+    as connected "sticks and dots" instead of a disconnected point spray.
+
+    Finds the point cloud's dominant plane via PCA, projects points onto it,
+    and runs a 2D Delaunay triangulation on that projection. The resulting
+    triangle indices reference the ORIGINAL 3D points, so the mesh keeps
+    real elevation/height variation (e.g. crop canopy bumps) even though
+    triangulation itself happens in 2D.
+
+    Returns:
+        (M, 3) int array of triangle vertex indices, or None if scipy isn't
+        available or there aren't enough points to triangulate.
+    """
+    if len(points) < 4:
+        logger.warning("build_delaunay_mesh: need at least 4 points, got %d", len(points))
+        return None
+
+    try:
+        from scipy.spatial import Delaunay
+    except ImportError:
+        logger.warning("build_delaunay_mesh: scipy not installed (pip install scipy). "
+                        "Skipping mesh generation; falling back to point-only PLY.")
+        return None
+
+    centroid = points.mean(axis=0)
+    centered = points - centroid
+
+    # PCA: the two eigenvectors with the largest eigenvalues span the
+    # dominant plane; the third (smallest eigenvalue) is the surface normal.
+    cov = np.cov(centered.T)
+    eigvals, eigvecs = np.linalg.eigh(cov)
+    order = np.argsort(eigvals)[::-1]
+    plane_basis = eigvecs[:, order[:2]]
+
+    proj_2d = centered @ plane_basis
+
+    try:
+        tri = Delaunay(proj_2d)
+    except Exception as e:
+        logger.warning(f"Delaunay triangulation failed: {e}")
+        return None
+
+    return tri.simplices
+
+
+def filter_local_elevation_outliers(points: np.ndarray, colors: np.ndarray,
+                                     sources: List, k: int = 8,
+                                     z_threshold: float = 2.5) -> Tuple[np.ndarray, np.ndarray, List]:
+    """
+    Remove points whose height relative to their immediate neighbors is an
+    outlier, even if the point isn't far from the cloud's overall centroid.
+
+    _filter_points (global centroid-distance outlier removal) doesn't catch
+    this: a triangulated point can sit close to the cloud's center of mass
+    while still having a wildly wrong depth compared to its neighbors —
+    that's exactly what shows up as a sharp spike once the cloud is meshed.
+
+    Finds the point cloud's dominant plane via PCA (same approach as
+    build_delaunay_mesh), measures each point's "height" as its distance
+    from that plane, then — using 2D nearest neighbors on the plane — flags
+    points whose height deviates from their local neighborhood's median
+    height by more than z_threshold local standard deviations.
+    """
+    if len(points) < k + 1:
+        return points, colors, sources
+
+    try:
+        from scipy.spatial import cKDTree
+    except ImportError:
+        logger.warning("filter_local_elevation_outliers: scipy not installed, skipping")
+        return points, colors, sources
+
+    centroid = points.mean(axis=0)
+    centered = points - centroid
+
+    cov = np.cov(centered.T)
+    eigvals, eigvecs = np.linalg.eigh(cov)
+    order = np.argsort(eigvals)[::-1]
+    plane_basis = eigvecs[:, order[:2]]
+    normal = eigvecs[:, order[2]]
+
+    proj_2d = centered @ plane_basis
+    height = centered @ normal  # signed distance off the dominant plane
+
+    tree = cKDTree(proj_2d)
+    _, neighbor_idx = tree.query(proj_2d, k=min(k + 1, len(points)))
+
+    keep_mask = np.ones(len(points), dtype=bool)
+    for i in range(len(points)):
+        neighbors = neighbor_idx[i][1:]  # exclude self (always nearest to itself)
+        if len(neighbors) < 3:
+            continue
+        local_heights = height[neighbors]
+        local_median = np.median(local_heights)
+        local_std = np.std(local_heights)
+        if local_std < 1e-9:
+            continue
+        if abs(height[i] - local_median) > z_threshold * local_std:
+            keep_mask[i] = False
+
+    filtered_points = points[keep_mask]
+    filtered_colors = colors[keep_mask]
+    filtered_sources = [s for s, m in zip(sources, keep_mask) if m]
+
+    removed = len(points) - len(filtered_points)
+    if removed > 0:
+        logger.info(f"filter_local_elevation_outliers: {removed} spike points removed "
+                    f"({len(filtered_points)} remaining)")
+
+    return filtered_points, filtered_colors, filtered_sources
+
+
+def laplacian_smooth_mesh(points: np.ndarray, faces: Optional[np.ndarray],
+                           iterations: int = 3, lambda_factor: float = 0.5) -> np.ndarray:
+    """
+    Smooth a triangle mesh by pulling each vertex partway toward the average
+    position of its directly-connected neighbors, repeated over a few
+    iterations. This rounds off remaining jaggedness in the surface without
+    needing denser or cleaner source points — it trades a small amount of
+    genuine detail for a much more readable, less spiky shape.
+
+    Vertices not referenced by any face (no neighbors) are left untouched.
+    Returns a NEW points array; faces/indices are unchanged since only
+    positions move, not connectivity.
+    """
+    if faces is None or len(faces) == 0 or iterations <= 0:
+        return points
+
+    n = len(points)
+    neighbors = [set() for _ in range(n)]
+    for tri in faces:
+        a, b, c = int(tri[0]), int(tri[1]), int(tri[2])
+        neighbors[a].update([b, c])
+        neighbors[b].update([a, c])
+        neighbors[c].update([a, b])
+
+    smoothed = points.copy()
+    for _ in range(iterations):
+        new_smoothed = smoothed.copy()
+        for i in range(n):
+            if not neighbors[i]:
+                continue
+            neighbor_avg = smoothed[list(neighbors[i])].mean(axis=0)
+            new_smoothed[i] = (1 - lambda_factor) * smoothed[i] + lambda_factor * neighbor_avg
+        smoothed = new_smoothed
+
+    return smoothed
+
+
+def trim_long_edges(points: np.ndarray, faces: Optional[np.ndarray],
+                     std_multiplier: float = 2.0) -> Optional[np.ndarray]:
+    """
+    Drop Delaunay triangles that have at least one edge much longer than
+    typical — these are the triangles that bridge gaps/holes in the point
+    cloud and show up as long stray "sticks" crossing empty space in the
+    viewer instead of a clean connected surface.
+    """
+    if faces is None or len(faces) == 0:
+        return faces
+
+    def edge_len(a, b):
+        return np.linalg.norm(points[a] - points[b])
+
+    edge_lengths = []
+    for tri in faces:
+        edge_lengths.extend([
+            edge_len(tri[0], tri[1]),
+            edge_len(tri[1], tri[2]),
+            edge_len(tri[2], tri[0]),
+        ])
+    edge_lengths = np.array(edge_lengths)
+    threshold = edge_lengths.mean() + std_multiplier * edge_lengths.std()
+
+    keep = []
+    for tri in faces:
+        e0 = edge_len(tri[0], tri[1])
+        e1 = edge_len(tri[1], tri[2])
+        e2 = edge_len(tri[2], tri[0])
+        if max(e0, e1, e2) <= threshold:
+            keep.append(tri)
+
+    logger.info(f"trim_long_edges: kept {len(keep)}/{len(faces)} triangles "
+                f"(threshold={threshold:.3f})")
+    return np.array(keep) if keep else None
+
+
+def write_ply_mesh(filepath: str, points: np.ndarray,
+                    colors: Optional[np.ndarray] = None,
+                    faces: Optional[np.ndarray] = None) -> None:
+    """
+    Write a point cloud to PLY format, optionally including a triangle face
+    list so viewers render connected "sticks" (edges) between vertex "dots"
+    instead of a disconnected point spray. If faces is None, behaves like
+    write_ply() but keeps a separate name so call sites are explicit about
+    intent.
+    """
+    n = len(points)
+    has_color = colors is not None and len(colors) == n
+    has_faces = faces is not None and len(faces) > 0
+
+    with open(filepath, 'w') as f:
+        f.write("ply\n")
+        f.write("format ascii 1.0\n")
+        f.write(f"element vertex {n}\n")
+        f.write("property float x\n")
+        f.write("property float y\n")
+        f.write("property float z\n")
+        if has_color:
+            f.write("property uchar red\n")
+            f.write("property uchar green\n")
+            f.write("property uchar blue\n")
+        if has_faces:
+            f.write(f"element face {len(faces)}\n")
+            f.write("property list uchar int vertex_indices\n")
+        f.write("end_header\n")
+
+        for i in range(n):
+            line = f"{points[i, 0]:.6f} {points[i, 1]:.6f} {points[i, 2]:.6f}"
+            if has_color:
+                line += f" {int(colors[i, 0])} {int(colors[i, 1])} {int(colors[i, 2])}"
+            f.write(line + "\n")
+
+        if has_faces:
+            for tri in faces:
+                f.write(f"3 {int(tri[0])} {int(tri[1])} {int(tri[2])}\n")
+
+    face_note = f", {len(faces)} faces" if has_faces else " (no faces — points only)"
+    logger.info(f"Wrote {n} points{face_note} to {filepath}")
+
+
 def read_ply(filepath: str) -> Tuple[np.ndarray, Optional[np.ndarray]]:
     """
     Read a PLY file (ASCII format).
@@ -279,14 +544,27 @@ class Reconstructor:
         logger.info("Step 4/4: Filtering and exporting...")
         filtered_points, filtered_colors, filtered_sources = self._filter_points(
             all_points, all_colors, all_source_frames)
-        
+
+        # Second-pass filter: catches spike points that are close to the
+        # cloud's centroid overall but wildly wrong relative to their
+        # immediate neighbors — the main cause of jagged mesh spikes.
+        filtered_points, filtered_colors, filtered_sources = filter_local_elevation_outliers(
+            filtered_points, filtered_colors, filtered_sources)
+
         self.points_3d = filtered_points
         self.point_colors = filtered_colors
         self.point_source_frames = filtered_sources
         
         # Export PLY
+        # NOTE: self.points_3d stays in the original SfM coordinate frame
+        # (needed later by project_vari_to_3d, which reprojects through
+        # self._all_poses). We only rescale/mesh a COPY for display.
         out_ply = str(self.output_dir / "reconstruction.ply")
-        write_ply(out_ply, filtered_points, filtered_colors)
+        display_points = rescale_for_display(filtered_points, target_extent=20.0)
+        faces = build_delaunay_mesh(display_points)
+        faces = trim_long_edges(display_points, faces)
+        display_points = laplacian_smooth_mesh(display_points, faces, iterations=3, lambda_factor=0.5)
+        write_ply_mesh(out_ply, display_points, filtered_colors, faces)
         
         # Diagnostics
         coverage = len(self.camera_poses) / len(image_paths) * 100
@@ -640,7 +918,9 @@ class Reconstructor:
         colors_out = []
         sources_out = []
         
-        max_reproj_err = 4.0  # pixels
+        max_reproj_err = 2.0  # pixels — tightened from 4.0 to cut down on
+        # depth-noisy triangulated points, which show up as sharp spikes
+        # once meshed. Trade-off: fewer surviving points on noisy pairs.
         
         for k, pt3d in enumerate(pts_3d):
             # Check if point is in front of both cameras
@@ -802,8 +1082,14 @@ class Reconstructor:
         colors[~valid_mask] = [128, 128, 128]
         
         # Export colored PLY
+        # `pts` (original scale) was already used above for the reprojection
+        # math; only rescale the copy we're about to write for display.
         out_path = str(self.output_dir / "reconstruction_vari_colored.ply")
-        write_ply(out_path, pts, colors)
+        display_pts = rescale_for_display(pts, target_extent=20.0)
+        faces = build_delaunay_mesh(display_pts)
+        faces = trim_long_edges(display_pts, faces)
+        display_pts = laplacian_smooth_mesh(display_pts, faces, iterations=3, lambda_factor=0.5)
+        write_ply_mesh(out_path, display_pts, colors, faces)
         
         n_colored = int(valid_mask.sum())
         logger.info(f"VARI projection: {n_colored}/{len(pts)} points colored, "

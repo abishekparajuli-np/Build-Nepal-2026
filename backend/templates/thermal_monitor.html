@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thermal Monitor - CWSI Analysis | FarmWatch</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #0f0f12 0%, #1a1a1f 100%);
+            color: #f0f0f5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: rgba(28, 28, 33, 0.8);
+            border: 1px solid #303038;
+            border-radius: 12px;
+            padding: 20px 30px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        h1 {
+            font-size: 28px;
+            font-weight: 600;
+            color: #8b5cf6;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            color: #78788a;
+            font-size: 14px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+        }
+
+        .video-section {
+            background: rgba(28, 28, 33, 0.8);
+            border: 1px solid #303038;
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .controls-section {
+            background: rgba(28, 28, 33, 0.8);
+            border: 1px solid #303038;
+            border-radius: 12px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .video-container {
+            width: 100%;
+            background: #0f0f12;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #303038;
+            position: relative;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #thermalVideo {
+            width: 100%;
+            height: auto;
+            display: block;
+        }
+
+        .placeholder {
+            color: #78788a;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .card {
+            background: rgba(35, 35, 42, 0.6);
+            border: 1px solid #303038;
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .card-title {
+            font-size: 13px;
+            color: #78788a;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        label {
+            display: block;
+            font-size: 13px;
+            color: #a8a8b8;
+            margin-bottom: 6px;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 10px 12px;
+            background: rgba(15, 15, 18, 0.8);
+            border: 1px solid #303038;
+            border-radius: 6px;
+            color: #f0f0f5;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #8b5cf6;
+            background: rgba(15, 15, 18, 1);
+        }
+
+        .input-hint {
+            font-size: 11px;
+            color: #606070;
+            margin-top: 4px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(139, 92, 246, 0.4);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+            color: white;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(239, 68, 68, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(48, 48, 56, 0.8);
+            color: #f0f0f5;
+            border: 1px solid #303038;
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background: rgba(60, 60, 68, 1);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        .stat-box {
+            background: rgba(15, 15, 18, 0.6);
+            border: 1px solid #303038;
+            border-radius: 6px;
+            padding: 12px;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: #78788a;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+            color: #f0f0f5;
+        }
+
+        .stat-value.cwsi {
+            color: #8b5cf6;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .status-active {
+            background: rgba(34, 197, 94, 0.2);
+            color: #22c55e;
+            border: 1px solid rgba(34, 197, 94, 0.3);
+        }
+
+        .status-inactive {
+            background: rgba(120, 120, 138, 0.2);
+            color: #78788a;
+            border: 1px solid rgba(120, 120, 138, 0.3);
+        }
+
+        .stress-indicator {
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: 600;
+            border: 2px solid;
+            margin-top: 12px;
+        }
+
+        #streamStatus {
+            margin-bottom: 16px;
+        }
+
+        .alert {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            font-size: 13px;
+        }
+
+        .alert-error {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+        }
+
+        .alert-success {
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            color: #86efac;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(139, 92, 246, 0.3);
+            border-top-color: #8b5cf6;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🌡️ Thermal Monitor - CWSI Analysis</h1>
+            <p class="subtitle">Real-time crop water stress monitoring</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Video Section -->
+            <div class="video-section">
+                <div class="video-container" id="videoContainer">
+                    <div class="placeholder" id="placeholder">
+                        <p>Enter stream URL and click Start Stream to begin monitoring</p>
+                    </div>
+                    <img id="thermalVideo" style="display: none;" />
+                </div>
+            </div>
+
+            <!-- Controls Section -->
+            <div class="controls-section">
+                <!-- Status -->
+                <div id="statusAlert"></div>
+                <div id="streamStatus">
+                    <span class="status-badge status-inactive">Inactive</span>
+                </div>
+
+                <!-- Stream Configuration -->
+                <div class="card">
+                    <div class="card-title">Stream Configuration</div>
+                    <div class="form-group">
+                        <label for="streamUrl">Stream URL</label>
+                        <input 
+                            type="text" 
+                            id="streamUrl" 
+                            placeholder="http://admin:12345@192.168.1.90:8081/live.flv"
+                        />
+                        <div class="input-hint">Your thermal camera stream URL</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tWet">Wet Baseline (°C)</label>
+                        <input type="number" id="tWet" value="25.0" step="0.1" />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tDry">Dry Baseline (°C)</label>
+                        <input type="number" id="tDry" value="35.0" step="0.1" />
+                    </div>
+
+                    <button class="btn btn-primary" id="startBtn" onclick="startStream()">
+                        Start Stream
+                    </button>
+                    <button class="btn btn-danger" id="stopBtn" onclick="stopStream()" style="display: none;">
+                        Stop Stream
+                    </button>
+                </div>
+
+                <!-- Live Statistics -->
+                <div class="card" id="statsCard" style="display: none;">
+                    <div class="card-title">Live Statistics</div>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-label">CWSI</div>
+                            <div class="stat-value cwsi" id="cwsiValue">-</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Canopy Temp</div>
+                            <div class="stat-value" id="tempValue">-</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Frames</div>
+                            <div class="stat-value" id="framesValue">0</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">FPS</div>
+                            <div class="stat-value" id="fpsValue">0</div>
+                        </div>
+                    </div>
+                    <div class="stress-indicator" id="stressIndicator">
+                        -
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="card" id="actionsCard" style="display: none;">
+                    <div class="card-title">Actions</div>
+                    <button class="btn btn-secondary" onclick="exportData()">
+                        📊 Export CSV
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetROI()">
+                        🎯 Reset ROI
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentStreamId = null;
+        let statsInterval = null;
+
+        function showAlert(message, type = 'error') {
+            const alertDiv = document.getElementById('statusAlert');
+            alertDiv.innerHTML = `<div class="alert alert-${type}">${message}</div>`;
+            setTimeout(() => {
+                alertDiv.innerHTML = '';
+            }, 5000);
+        }
+
+        async function startStream() {
+            const streamUrl = document.getElementById('streamUrl').value.trim();
+            const tWet = parseFloat(document.getElementById('tWet').value);
+            const tDry = parseFloat(document.getElementById('tDry').value);
+
+            if (!streamUrl) {
+                showAlert('Please enter a stream URL');
+                return;
+            }
+
+            if (tWet >= tDry) {
+                showAlert('Wet baseline must be less than dry baseline');
+                return;
+            }
+
+            const startBtn = document.getElementById('startBtn');
+            startBtn.disabled = true;
+            startBtn.innerHTML = '<span class="loading"></span> Starting...';
+
+            try {
+                const response = await fetch('/api/thermal-stream/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        stream_url: streamUrl,
+                        t_wet: tWet,
+                        t_dry: tDry,
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to start stream');
+                }
+
+                currentStreamId = data.stream_id;
+
+                // Update UI
+                document.getElementById('placeholder').style.display = 'none';
+                document.getElementById('thermalVideo').style.display = 'block';
+                document.getElementById('thermalVideo').src = `/api/thermal-stream/${currentStreamId}/video`;
+                
+                document.getElementById('streamStatus').innerHTML = 
+                    '<span class="status-badge status-active">Active</span>';
+                
+                document.getElementById('startBtn').style.display = 'none';
+                document.getElementById('stopBtn').style.display = 'block';
+                document.getElementById('statsCard').style.display = 'block';
+                document.getElementById('actionsCard').style.display = 'block';
+
+                // Start polling for stats
+                statsInterval = setInterval(updateStats, 1000);
+
+                showAlert('Stream started successfully', 'success');
+
+            } catch (error) {
+                console.error('Error starting stream:', error);
+                showAlert(error.message);
+                startBtn.disabled = false;
+                startBtn.innerHTML = 'Start Stream';
+            }
+        }
+
+        async function stopStream() {
+            if (!currentStreamId) return;
+
+            const stopBtn = document.getElementById('stopBtn');
+            stopBtn.disabled = true;
+            stopBtn.innerHTML = '<span class="loading"></span> Stopping...';
+
+            try {
+                const response = await fetch(`/api/thermal-stream/${currentStreamId}/stop`, {
+                    method: 'POST'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to stop stream');
+                }
+
+                // Clear stats interval
+                if (statsInterval) {
+                    clearInterval(statsInterval);
+                    statsInterval = null;
+                }
+
+                // Reset UI
+                document.getElementById('thermalVideo').style.display = 'none';
+                document.getElementById('placeholder').style.display = 'block';
+                document.getElementById('streamStatus').innerHTML = 
+                    '<span class="status-badge status-inactive">Inactive</span>';
+                
+                document.getElementById('startBtn').style.display = 'block';
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('startBtn').innerHTML = 'Start Stream';
+                document.getElementById('stopBtn').style.display = 'none';
+                document.getElementById('statsCard').style.display = 'none';
+                document.getElementById('actionsCard').style.display = 'none';
+
+                currentStreamId = null;
+
+                showAlert('Stream stopped', 'success');
+
+            } catch (error) {
+                console.error('Error stopping stream:', error);
+                showAlert(error.message);
+                stopBtn.disabled = false;
+                stopBtn.innerHTML = 'Stop Stream';
+            }
+        }
+
+        async function updateStats() {
+            if (!currentStreamId) return;
+
+            try {
+                const response = await fetch(`/api/thermal-stream/${currentStreamId}/stats`);
+                const data = await response.json();
+
+                if (!response.ok) return;
+
+                // Update stats
+                const stats = data.stats;
+                const latest = data.latest;
+
+                document.getElementById('framesValue').textContent = stats.frames_analyzed || 0;
+                document.getElementById('fpsValue').textContent = (stats.fps || 0).toFixed(1);
+
+                if (latest) {
+                    document.getElementById('cwsiValue').textContent = latest.cwsi.toFixed(4);
+                    document.getElementById('tempValue').textContent = latest.canopy_temp.toFixed(1) + '°C';
+
+                    // Update stress indicator
+                    const stressIndicator = document.getElementById('stressIndicator');
+                    const [r, g, b] = latest.stress_color;
+                    stressIndicator.textContent = latest.stress_level;
+                    stressIndicator.style.borderColor = `rgb(${r}, ${g}, ${b})`;
+                    stressIndicator.style.color = `rgb(${r}, ${g}, ${b})`;
+                }
+
+            } catch (error) {
+                console.error('Error updating stats:', error);
+            }
+        }
+
+        async function exportData() {
+            if (!currentStreamId) return;
+
+            try {
+                window.location.href = `/api/thermal-stream/${currentStreamId}/export`;
+                showAlert('Exporting data...', 'success');
+            } catch (error) {
+                console.error('Error exporting data:', error);
+                showAlert('Failed to export data');
+            }
+        }
+
+        async function resetROI() {
+            if (!currentStreamId) return;
+
+            try {
+                const response = await fetch(`/api/thermal-stream/${currentStreamId}/roi`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ roi: null })
+                });
+
+                if (response.ok) {
+                    showAlert('ROI reset', 'success');
+                }
+            } catch (error) {
+                console.error('Error resetting ROI:', error);
+            }
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (currentStreamId) {
+                navigator.sendBeacon(`/api/thermal-stream/${currentStreamId}/stop`);
+            }
+        });
+    </script>
+</body>
+</html>
