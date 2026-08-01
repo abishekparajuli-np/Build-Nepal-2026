@@ -1,0 +1,14 @@
+{
+    "source_video": "/Users/anamolkhadka/Projects/Build-Nepal/Build-Nepal-2026/backend/uploads/c577b80e-5f3e-4fdf-afa6-e792beddbbcd/PathPlanning_1.mp4",
+    "extraction_fps": 1,
+    "total_extracted": 27,
+    "rejected_blur": 0,
+    "rejected_duplicate": 0,
+    "accepted": 27,
+    "blur_threshold": 100.0,
+    "ssim_threshold": 0.95,
+    "video_fps": 30.0,
+    "video_width": 1920,
+    "video_height": 1080,
+    "video_frame_count": 801
+}

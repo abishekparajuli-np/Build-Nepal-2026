@@ -1,0 +1,14 @@
+{
+  "num_points": 11707,
+  "num_cameras_registered": 27,
+  "num_images_input": 27,
+  "coverage_pct": 100.0,
+  "feature_type": "sift",
+  "match_type": "sequential",
+  "fov_degrees": 60.0,
+  "image_size": [
+    1920,
+    1080
+  ],
+  "output_ply": "/Users/anamolkhadka/Projects/Build-Nepal/Build-Nepal-2026/backend/processed/1d9d4b7a-4925-4cb5-95e4-03dbfadc928d/reconstruction/reconstruction.ply"
+}

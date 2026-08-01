@@ -8,7 +8,7 @@ import json
 import logging
 import threading
 from typing import Dict, Any
-from flask import Flask, request, jsonify, send_file
+from flask import Flask, request, jsonify, send_file, render_template
 from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
@@ -26,6 +26,12 @@ jobs: Dict[str, Dict[str, Any]] = {}
 # Ensure directories exist
 os.makedirs(config.UPLOAD_DIR, exist_ok=True)
 os.makedirs(config.PROCESSED_DIR, exist_ok=True)
+
+
+@app.route("/")
+def index():
+    """Serve the video upload UI."""
+    return render_template("upload.html")
 
 
 def process_pipeline(job_id: str, session_id: str) -> None:
@@ -282,6 +288,264 @@ def get_pointcloud(field_id):
     return send_file(filepath, mimetype="application/octet-stream",
                      as_attachment=True,
                      download_name=f"farmwatch-pointcloud-{field_id}.ply")
+
+
+# ========== VIDEO ANALYSIS PIPELINE ENDPOINTS ==========
+
+def process_video_pipeline(job_id: str, session_id: str, video_path: str, mode: str = "both") -> None:
+    """
+    Background job to run the video analysis pipeline:
+    frame extraction → 3D reconstruction → VARI analysis → VARI projection.
+    """
+    output_dir = os.path.join(config.PROCESSED_DIR, session_id)
+    os.makedirs(output_dir, exist_ok=True)
+
+    try:
+        jobs[job_id]["status"] = "processing"
+        jobs[job_id]["field_id"] = session_id
+
+        # --- Stage 1: Frame Extraction ---
+        jobs[job_id]["stage"] = "frame_extraction"
+        logger.info(f"Video job {job_id} - Stage: frame extraction")
+
+        from drone.frame_extract import FrameExtractor
+        frames_dir = os.path.join(output_dir, "frames")
+        extractor = FrameExtractor(output_dir=frames_dir)
+        frame_paths, extract_meta = extractor.extract_from_video(video_path, fps=1)
+
+        if not frame_paths:
+            raise RuntimeError("Zero usable frames extracted from video")
+
+        jobs[job_id]["frames_extracted"] = len(frame_paths)
+
+        reconstruction_ply = ""
+        reconstructor = None
+
+        # --- Stage 2: 3D Reconstruction ---
+        if mode in ('3d', 'both'):
+            jobs[job_id]["stage"] = "reconstruction"
+            logger.info(f"Video job {job_id} - Stage: 3D reconstruction")
+
+            try:
+                from processing.reconstruct import Reconstructor
+                recon_dir = os.path.join(output_dir, "reconstruction")
+                reconstructor = Reconstructor(output_dir=recon_dir)
+
+                if len(frame_paths) >= 2:
+                    # Try pycolmap first, then OpenCV SfM
+                    reconstruction_ply = reconstructor.run_pycolmap(frames_dir)
+                    if not reconstruction_ply:
+                        reconstruction_ply = reconstructor.run_sfm(frame_paths, feature_type="sift")
+
+                    if reconstruction_ply:
+                        # Copy/link to standard location for the pointcloud API
+                        import shutil
+                        std_ply = os.path.join(output_dir, "pointcloud.ply")
+                        if reconstruction_ply != std_ply:
+                            shutil.copy2(reconstruction_ply, std_ply)
+            except Exception as e:
+                logger.warning(f"3D reconstruction failed (non-fatal): {e}", exc_info=True)
+                reconstruction_ply = ""
+
+        # --- Stage 3: VARI Analysis ---
+        jobs[job_id]["stage"] = "vari_analysis"
+        logger.info(f"Video job {job_id} - Stage: VARI analysis")
+
+        from processing.index import VARIVideoAnalyzer
+        vari_dir = os.path.join(output_dir, "vari")
+        vari_analyzer = VARIVideoAnalyzer(output_dir=vari_dir)
+
+        vari_analyzer.analyze_frames(frame_paths, save_heatmaps=True, save_npy=False)
+        vari_analyzer.export_csv()
+        vari_analyzer.export_trend_plot()
+        summary = vari_analyzer.compute_summary()
+
+        summary_path = os.path.join(vari_dir, "vari_summary.json")
+        with open(summary_path, "w") as f:
+            json.dump(summary, f, indent=2)
+
+        # --- Stage 4: VARI Point Cloud Projection ---
+        if reconstruction_ply and reconstructor and vari_analyzer.vari_arrays:
+            jobs[job_id]["stage"] = "vari_projection"
+            logger.info(f"Video job {job_id} - Stage: VARI projection")
+
+            try:
+                if reconstructor.points_3d is not None and len(reconstructor.points_3d) > 0:
+                    colored_ply = reconstructor.project_vari_to_3d(
+                        reconstruction_ply, vari_analyzer.vari_arrays)
+                    if colored_ply:
+                        import shutil
+                        std_colored = os.path.join(output_dir, "pointcloud_vari.ply")
+                        if colored_ply != std_colored:
+                            shutil.copy2(colored_ply, std_colored)
+            except Exception as e:
+                logger.warning(f"VARI projection failed (non-fatal): {e}", exc_info=True)
+
+        jobs[job_id]["status"] = "complete"
+        jobs[job_id]["stage"] = "done"
+        jobs[job_id]["vari_summary"] = summary
+        logger.info(f"Video job {job_id} completed successfully")
+
+    except Exception as e:
+        logger.error(f"Video job {job_id} failed: {str(e)}", exc_info=True)
+        jobs[job_id]["status"] = "failed"
+        jobs[job_id]["error"] = str(e)
+
+
+@app.route("/api/video/upload", methods=["POST"])
+def upload_video():
+    """Accept a video file upload for the analysis pipeline."""
+    if "file" not in request.files:
+        return jsonify({"error": "No file part in the request"}), 400
+
+    file = request.files["file"]
+    if file.filename == "":
+        return jsonify({"error": "No selected file"}), 400
+
+    # Validate video extension
+    allowed_exts = {'.mp4', '.avi', '.mov', '.mkv', '.webm', '.m4v'}
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in allowed_exts:
+        return jsonify({"error": f"Invalid video format. Allowed: {', '.join(allowed_exts)}"}), 400
+
+    session_id = str(uuid.uuid4())
+    session_dir = os.path.join(config.UPLOAD_DIR, session_id)
+    os.makedirs(session_dir, exist_ok=True)
+
+    filename = secure_filename(file.filename)
+    file_path = os.path.join(session_dir, filename)
+    file.save(file_path)
+
+    logger.info(f"Video uploaded: {filename} -> session {session_id}")
+    return jsonify({
+        "message": "Video uploaded successfully",
+        "session_id": session_id,
+        "filename": filename,
+        "video_path": file_path,
+    }), 201
+
+
+@app.route("/api/video/process", methods=["POST"])
+def start_video_processing():
+    """Trigger the video analysis pipeline (frame extraction, 3D, VARI)."""
+    data = request.get_json() or {}
+    session_id = data.get("session_id")
+    mode = data.get("mode", "both")  # '2d', '3d', or 'both'
+
+    if not session_id:
+        return jsonify({"error": "session_id is required"}), 400
+
+    session_dir = os.path.join(config.UPLOAD_DIR, session_id)
+    if not os.path.exists(session_dir):
+        return jsonify({"error": f"Session {session_id} not found"}), 404
+
+    # Find the video file in the session directory
+    video_path = None
+    video_exts = {'.mp4', '.avi', '.mov', '.mkv', '.webm', '.m4v'}
+    for f in os.listdir(session_dir):
+        if os.path.splitext(f)[1].lower() in video_exts:
+            video_path = os.path.join(session_dir, f)
+            break
+
+    if not video_path:
+        return jsonify({"error": "No video file found in session"}), 404
+
+    job_id = str(uuid.uuid4())
+    jobs[job_id] = {
+        "status": "queued", "stage": "init", "error": None,
+        "field_id": session_id, "type": "video_pipeline",
+    }
+
+    thread = threading.Thread(
+        target=process_video_pipeline,
+        args=(job_id, session_id, video_path, mode))
+    thread.daemon = True
+    thread.start()
+
+    return jsonify({
+        "message": "Video processing started",
+        "job_id": job_id,
+        "session_id": session_id,
+        "mode": mode,
+    }), 202
+
+
+@app.route("/api/video/<session_id>/vari-csv", methods=["GET"])
+def get_vari_csv(session_id):
+    """Serve the per-frame VARI statistics CSV."""
+    filepath = os.path.join(config.PROCESSED_DIR, session_id, "vari", "vari_stats.csv")
+    if not os.path.exists(filepath):
+        return jsonify({"error": "VARI CSV not found. Run video processing first."}), 404
+    return send_file(filepath, mimetype="text/csv",
+                     as_attachment=True,
+                     download_name=f"vari-stats-{session_id}.csv")
+
+
+@app.route("/api/video/<session_id>/vari-plot", methods=["GET"])
+def get_vari_plot(session_id):
+    """Serve the VARI trend plot image."""
+    filepath = os.path.join(config.PROCESSED_DIR, session_id, "vari", "vari_trend.png")
+    if not os.path.exists(filepath):
+        return jsonify({"error": "VARI plot not found. Run video processing first."}), 404
+    return send_file(filepath, mimetype="image/png")
+
+
+@app.route("/api/video/<session_id>/vari-summary", methods=["GET"])
+def get_vari_summary(session_id):
+    """Serve the VARI summary JSON."""
+    filepath = os.path.join(config.PROCESSED_DIR, session_id, "vari", "vari_summary.json")
+    if not os.path.exists(filepath):
+        return jsonify({"error": "VARI summary not found. Run video processing first."}), 404
+    return send_file(filepath, mimetype="application/json")
+
+
+@app.route("/api/video/<session_id>/heatmaps", methods=["GET"])
+def list_heatmaps(session_id):
+    """List available VARI heatmap images."""
+    heatmap_dir = os.path.join(config.PROCESSED_DIR, session_id, "vari", "vari_heatmaps")
+    if not os.path.exists(heatmap_dir):
+        return jsonify({"error": "Heatmaps not found"}), 404
+    files = sorted([f for f in os.listdir(heatmap_dir) if f.endswith('.png')])
+    return jsonify({"heatmaps": files, "count": len(files)})
+
+
+@app.route("/api/video/<session_id>/heatmap/<filename>", methods=["GET"])
+def get_heatmap(session_id, filename):
+    """Serve individual VARI heatmap image."""
+    filepath = os.path.join(config.PROCESSED_DIR, session_id, "vari", "vari_heatmaps", filename)
+    if not os.path.exists(filepath):
+        return jsonify({"error": "Heatmap not found"}), 404
+    return send_file(filepath, mimetype="image/png")
+
+
+@app.route("/api/video/<session_id>/frames", methods=["GET"])
+def list_frames(session_id):
+    """List extracted frame images."""
+    frames_dir = os.path.join(config.PROCESSED_DIR, session_id, "frames")
+    if not os.path.exists(frames_dir):
+        return jsonify({"error": "Frames not found"}), 404
+    files = sorted([f for f in os.listdir(frames_dir) if f.lower().endswith(('.png', '.jpg', '.jpeg'))])
+    return jsonify({"frames": files, "count": len(files)})
+
+
+@app.route("/api/video/<session_id>/frame/<filename>", methods=["GET"])
+def get_frame(session_id, filename):
+    """Serve individual extracted frame."""
+    filepath = os.path.join(config.PROCESSED_DIR, session_id, "frames", filename)
+    if not os.path.exists(filepath):
+        return jsonify({"error": "Frame not found"}), 404
+    return send_file(filepath, mimetype="image/png")
+
+
+@app.route("/api/video/<session_id>/pointcloud-vari", methods=["GET"])
+def get_vari_pointcloud(session_id):
+    """Serve the VARI-colored .ply point cloud file."""
+    filepath = os.path.join(config.PROCESSED_DIR, session_id, "pointcloud_vari.ply")
+    if not os.path.exists(filepath):
+        return jsonify({"error": "VARI point cloud not found."}), 404
+    return send_file(filepath, mimetype="application/octet-stream",
+                     as_attachment=True,
+                     download_name=f"farmwatch-pointcloud-vari-{session_id}.ply")
 
 
 @app.route("/api/thermal/upload", methods=["POST"])

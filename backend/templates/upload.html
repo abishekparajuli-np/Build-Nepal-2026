@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FarmWatch — Video Analysis Pipeline</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #0f1923 0%, #1a2a3a 50%, #0d2117 100%);
+            color: #e0e8ef;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .container { max-width: 800px; margin: 0 auto; }
+        h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #4ade80, #22d3ee);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 0.5rem;
+        }
+        .subtitle { color: #8899aa; margin-bottom: 2rem; font-size: 0.95rem; }
+        .card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 2rem;
+            margin-bottom: 1.5rem;
+            backdrop-filter: blur(10px);
+        }
+        .upload-zone {
+            border: 2px dashed rgba(74,222,128,0.4);
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #4ade80;
+            background: rgba(74,222,128,0.08);
+        }
+        .upload-zone svg { width: 48px; height: 48px; fill: #4ade80; margin-bottom: 1rem; }
+        .upload-zone p { color: #8899aa; margin-top: 0.5rem; }
+        .upload-zone input { display: none; }
+        .file-info {
+            margin-top: 1rem; padding: 0.75rem 1rem;
+            background: rgba(74,222,128,0.1); border-radius: 8px;
+            display: none; align-items: center; gap: 0.75rem;
+        }
+        .file-info.show { display: flex; }
+        .file-info .name { flex: 1; font-weight: 500; }
+        .file-info .size { color: #8899aa; font-size: 0.85rem; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 1.5rem; }
+        label { display: block; color: #8899aa; font-size: 0.85rem; margin-bottom: 0.3rem; }
+        select, input[type="number"] {
+            width: 100%; padding: 0.6rem 0.8rem;
+            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 8px; color: #e0e8ef; font-size: 0.9rem;
+        }
+        .btn {
+            display: inline-flex; align-items: center; gap: 0.5rem;
+            padding: 0.8rem 2rem; border: none; border-radius: 10px;
+            font-size: 1rem; font-weight: 600; cursor: pointer;
+            transition: all 0.3s; margin-top: 1.5rem;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #059669, #10b981);
+            color: white; width: 100%;
+            justify-content: center;
+        }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(16,185,129,0.3); }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .progress-container { display: none; margin-top: 1.5rem; }
+        .progress-container.show { display: block; }
+        .progress-bar-bg {
+            height: 8px; background: rgba(255,255,255,0.1);
+            border-radius: 4px; overflow: hidden;
+        }
+        .progress-bar {
+            height: 100%; background: linear-gradient(90deg, #059669, #4ade80);
+            border-radius: 4px; transition: width 0.5s; width: 0%;
+        }
+        .status {
+            margin-top: 0.75rem; padding: 0.75rem 1rem;
+            border-radius: 8px; font-size: 0.9rem;
+            display: none;
+        }
+        .status.show { display: block; }
+        .status.info { background: rgba(34,211,238,0.1); border-left: 3px solid #22d3ee; }
+        .status.success { background: rgba(74,222,128,0.1); border-left: 3px solid #4ade80; }
+        .status.error { background: rgba(248,113,113,0.1); border-left: 3px solid #f87171; }
+        .results { display: none; }
+        .results.show { display: block; }
+        .result-item {
+            display: flex; align-items: center; gap: 1rem;
+            padding: 0.75rem 1rem; background: rgba(255,255,255,0.03);
+            border-radius: 8px; margin-bottom: 0.5rem;
+        }
+        .result-item a {
+            color: #4ade80; text-decoration: none; font-weight: 500;
+        }
+        .result-item a:hover { text-decoration: underline; }
+        .result-item .desc { flex: 1; color: #8899aa; font-size: 0.85rem; }
+        .stage-indicator { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+        .stage {
+            padding: 0.3rem 0.8rem; border-radius: 20px; font-size: 0.8rem;
+            background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+        }
+        .stage.active { background: rgba(74,222,128,0.15); border-color: #4ade80; color: #4ade80; }
+        .stage.done { background: rgba(74,222,128,0.1); border-color: rgba(74,222,128,0.3); color: #6ee7a0; }
+        .vari-img { max-width: 100%; border-radius: 8px; margin-top: 1rem; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌿 FarmWatch Video Pipeline</h1>
+        <p class="subtitle">Upload drone footage → 3D Point Cloud + VARI Vegetation Analysis</p>
+
+        <div class="card">
+            <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                <svg viewBox="0 0 24 24"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+                <div><strong>Drop your drone video here</strong></div>
+                <p>or click to browse — MP4, AVI, MOV, MKV supported</p>
+                <input type="file" id="fileInput" accept=".mp4,.avi,.mov,.mkv,.webm,.m4v">
+            </div>
+            <div class="file-info" id="fileInfo">
+                <span>🎬</span>
+                <span class="name" id="fileName"></span>
+                <span class="size" id="fileSize"></span>
+            </div>
+            <div class="options">
+                <div>
+                    <label>Pipeline Mode</label>
+                    <select id="mode">
+                        <option value="both">Full Pipeline (3D + VARI)</option>
+                        <option value="2d">VARI Analysis Only</option>
+                        <option value="3d">3D Reconstruction Only</option>
+                    </select>
+                </div>
+                <div>
+                    <label>Extraction FPS</label>
+                    <select id="fps">
+                        <option value="1">1 fps (recommended)</option>
+                        <option value="2">2 fps</option>
+                        <option value="5">5 fps</option>
+                    </select>
+                </div>
+            </div>
+            <button class="btn btn-primary" id="processBtn" onclick="startPipeline()" disabled>
+                🚀 Upload & Process
+            </button>
+        </div>
+
+        <div class="progress-container" id="progressContainer">
+            <div class="card">
+                <strong>Pipeline Progress</strong>
+                <div class="stage-indicator" id="stages">
+                    <span class="stage" data-stage="frame_extraction">📷 Frames</span>
+                    <span class="stage" data-stage="reconstruction">🏗️ 3D Recon</span>
+                    <span class="stage" data-stage="vari_analysis">🌿 VARI</span>
+                    <span class="stage" data-stage="vari_projection">🎨 Projection</span>
+                    <span class="stage" data-stage="done">✅ Done</span>
+                </div>
+                <div class="progress-bar-bg" style="margin-top:1rem;">
+                    <div class="progress-bar" id="progressBar"></div>
+                </div>
+                <div class="status" id="statusMsg"></div>
+            </div>
+        </div>
+
+        <div class="results" id="resultsSection">
+            <div class="card">
+                <strong>📊 Results</strong>
+                <div id="resultsList" style="margin-top:1rem;"></div>
+                <img class="vari-img" id="variPlotImg" style="display:none;" alt="VARI Trend Plot">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedFile = null;
+        let sessionId = null;
+        let jobId = null;
+
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault(); dropZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length) { handleFile(e.dataTransfer.files[0]); }
+        });
+        fileInput.addEventListener('change', e => { if (e.target.files.length) handleFile(e.target.files[0]); });
+
+        function handleFile(file) {
+            selectedFile = file;
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = (file.size / 1024 / 1024).toFixed(1) + ' MB';
+            document.getElementById('fileInfo').classList.add('show');
+            document.getElementById('processBtn').disabled = false;
+        }
+
+        function setStatus(msg, type='info') {
+            const el = document.getElementById('statusMsg');
+            el.textContent = msg; el.className = 'status show ' + type;
+        }
+
+        function setStage(stage) {
+            document.querySelectorAll('.stage').forEach(s => {
+                if (s.dataset.stage === stage) s.className = 'stage active';
+                else if (s.classList.contains('active')) s.className = 'stage done';
+            });
+        }
+
+        async function startPipeline() {
+            if (!selectedFile) return;
+            const btn = document.getElementById('processBtn');
+            btn.disabled = true; btn.textContent = '⏳ Uploading...';
+            document.getElementById('progressContainer').classList.add('show');
+            document.getElementById('resultsSection').classList.remove('show');
+            setStatus('Uploading video...', 'info');
+
+            // Step 1: Upload
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+            try {
+                const upResp = await fetch('/api/video/upload', { method: 'POST', body: formData });
+                const upData = await upResp.json();
+                if (!upResp.ok) throw new Error(upData.error || 'Upload failed');
+                sessionId = upData.session_id;
+                setStatus('Upload complete. Starting pipeline...', 'info');
+            } catch(e) { setStatus('Upload failed: ' + e.message, 'error'); btn.disabled = false; btn.textContent = '🚀 Upload & Process'; return; }
+
+            // Step 2: Start processing
+            const mode = document.getElementById('mode').value;
+            try {
+                const procResp = await fetch('/api/video/process', {
+                    method: 'POST', headers: {'Content-Type':'application/json'},
+                    body: JSON.stringify({ session_id: sessionId, mode: mode })
+                });
+                const procData = await procResp.json();
+                if (!procResp.ok) throw new Error(procData.error || 'Process start failed');
+                jobId = procData.job_id;
+                setStatus('Pipeline running...', 'info');
+                setStage('frame_extraction');
+                pollStatus();
+            } catch(e) { setStatus('Process start failed: ' + e.message, 'error'); btn.disabled = false; btn.textContent = '🚀 Upload & Process'; }
+        }
+
+        async function pollStatus() {
+            try {
+                const resp = await fetch('/api/status/' + jobId);
+                const data = await resp.json();
+                const stage = data.stage || 'init';
+                const status = data.status;
+
+                setStage(stage);
+
+                const stageMap = { init:10, frame_extraction:25, reconstruction:50, vari_analysis:70, vari_projection:85, done:100 };
+                document.getElementById('progressBar').style.width = (stageMap[stage]||10) + '%';
+
+                if (status === 'complete') {
+                    setStage('done');
+                    document.getElementById('progressBar').style.width = '100%';
+                    setStatus('✅ Pipeline complete!', 'success');
+                    document.getElementById('processBtn').disabled = false;
+                    document.getElementById('processBtn').textContent = '🚀 Upload & Process';
+                    showResults(data);
+                    return;
+                } else if (status === 'failed') {
+                    setStatus('❌ Pipeline failed: ' + (data.error || 'unknown'), 'error');
+                    document.getElementById('processBtn').disabled = false;
+                    document.getElementById('processBtn').textContent = '🚀 Upload & Process';
+                    return;
+                } else {
+                    setStatus('Stage: ' + stage.replace(/_/g, ' ') + '...', 'info');
+                    setTimeout(pollStatus, 2000);
+                }
+            } catch(e) { setTimeout(pollStatus, 3000); }
+        }
+
+        function showResults(data) {
+            const section = document.getElementById('resultsSection');
+            const list = document.getElementById('resultsList');
+            section.classList.add('show');
+            list.innerHTML = '';
+
+            const items = [
+                { url: '/api/video/' + sessionId + '/vari-summary', label: '📊 VARI Summary', desc: 'Aggregate vegetation statistics' },
+                { url: '/api/video/' + sessionId + '/vari-csv', label: '📄 VARI CSV', desc: 'Per-frame VARI statistics' },
+                { url: '/api/video/' + sessionId + '/vari-plot', label: '📈 VARI Trend Plot', desc: 'Frame-by-frame visualization', isImg: true },
+                { url: '/api/field/' + sessionId + '/pointcloud', label: '🏔️ Point Cloud (PLY)', desc: '3D reconstruction' },
+                { url: '/api/video/' + sessionId + '/pointcloud-vari', label: '🎨 VARI Point Cloud', desc: 'VARI-colored 3D model' },
+            ];
+
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'result-item';
+                div.innerHTML = '<a href="' + item.url + '" target="_blank">' + item.label + '</a><span class="desc">' + item.desc + '</span>';
+                list.appendChild(div);
+            });
+
+            // Show VARI plot inline
+            const plotImg = document.getElementById('variPlotImg');
+            plotImg.src = '/api/video/' + sessionId + '/vari-plot';
+            plotImg.style.display = 'block';
+
+            if (data.vari_summary) {
+                const s = data.vari_summary;
+                const summDiv = document.createElement('div');
+                summDiv.style.cssText = 'margin-top:1rem;padding:1rem;background:rgba(74,222,128,0.08);border-radius:8px;';
+                summDiv.innerHTML = '<strong>Health: </strong>' + (s.health_assessment || 'N/A') +
+                    '<br><small>Mean VARI: ' + (s.overall_vari_mean || 0).toFixed(4) +
+                    ' | Vegetation: ' + ((s.avg_vegetation_ratio || 0) * 100).toFixed(1) + '%</small>';
+                list.appendChild(summDiv);
+            }
+        }
+    </script>
+</body>
+</html>

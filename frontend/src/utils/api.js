@@ -44,4 +44,25 @@ export const getThermalAnalysis = (sessionId) =>
   api.get(`/thermal/${sessionId}/analysis`)
     .then(res => res.data);
 
+// =================== Video Analysis Pipeline API ===================
+
+export const uploadVideo = (file) => {
+  const formData = new FormData();
+  formData.append('file', file);
+  return api.post('/video/upload', formData, { headers: { 'Content-Type': 'multipart/form-data' } });
+};
+
+export const triggerVideoProcessing = (sessionId, mode = 'both') =>
+  api.post('/video/process', { session_id: sessionId, mode });
+
+export const getVariSummary = (sessionId) =>
+  api.get(`/video/${sessionId}/vari-summary`)
+    .then(res => res.data);
+
+export const getVariCsvUrl = (sessionId) => `/api/video/${sessionId}/vari-csv`;
+
+export const getVariPlotUrl = (sessionId) => `/api/video/${sessionId}/vari-plot`;
+
+export const getVariPointcloudUrl = (sessionId) => `/api/video/${sessionId}/pointcloud-vari`;
+
 export default api;
