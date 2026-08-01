@@ -44,6 +44,10 @@ export const getThermalAnalysis = (sessionId) =>
   api.get(`/thermal/${sessionId}/analysis`)
     .then(res => res.data);
 
+export const triggerThermalAIDiagnosis = (sessionId) =>
+  api.post(`/thermal/${sessionId}/ai-diagnosis`)
+    .then(res => res.data);
+
 // =================== Video Analysis Pipeline API ===================
 
 export const uploadVideo = (file) => {
