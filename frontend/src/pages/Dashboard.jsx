@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import HealthSummaryCard from '../components/HealthSummaryCard';
-import PointCloudViewer from '../components/PointCloudViewer';
+import PointCloudViewerSimple from '../components/PointCloudViewerSimple';
 import { getVariSummary, getVariPlotUrl, getVariCsvUrl, getVariPointcloudUrl } from '../utils/api';
 
 function healthToScore(assessment) {
@@ -124,8 +124,17 @@ export default function Dashboard() {
 
       {/* 3D Point Cloud Viewer */}
       <div className="glass-panel" style={{ padding: '2rem', marginTop: '2rem' }}>
-        <h3 style={{ marginBottom: '1rem' }}>🏔️ 3D Point Cloud Reconstruction</h3>
-        <PointCloudViewer plyUrl={`/api/field/${fieldId}/pointcloud`} height={450} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem', flexWrap: 'wrap', gap: '1rem' }}>
+          <h3 style={{ margin: 0 }}>🌍 3D Field Reconstruction</h3>
+          <div style={{ fontSize: '0.9rem', color: '#666' }}>
+            Drag to rotate • Scroll to zoom • Right-click to pan
+          </div>
+        </div>
+        <PointCloudViewerSimple fieldId={fieldId} vari={true} />
+        <p style={{ marginTop: '1rem', fontSize: '0.9rem', color: '#666' }}>
+          VARI-colored 3D point cloud showing vegetation health distribution across the field.
+          Red areas indicate stress, green areas show healthy vegetation.
+        </p>
       </div>
 
       {/* Download Links */}

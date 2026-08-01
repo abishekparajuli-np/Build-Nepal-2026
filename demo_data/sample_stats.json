@@ -1,0 +1,20 @@
+{
+  "field_id": "demo-field-123",
+  "index_type": "VARI",
+  "overall_health_score": 72,
+  "total_area_m2": 4772.0,
+  "total_zones": 5,
+  "zones_healthy": 2,
+  "zones_moderate": 2,
+  "zones_stressed": 1,
+  "mean_index": 0.175,
+  "std_index": 0.124,
+  "min_index": -0.08,
+  "max_index": 0.45,
+  "percentile_25": 0.065,
+  "percentile_50": 0.155,
+  "percentile_75": 0.31,
+  "disease_detections": 1,
+  "recommendations_count": 3,
+  "timestamp": "2026-08-01T12:00:00+05:45"
+}

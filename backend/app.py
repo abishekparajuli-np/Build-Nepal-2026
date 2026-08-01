@@ -14,6 +14,7 @@ from flask_cors import CORS
 from werkzeug.utils import secure_filename
 
 import config
+from websocket_handler import tracker
 
 app = Flask(__name__)
 CORS(app, resources={r"/api/*": {"origins": config.CORS_ORIGINS}})
@@ -59,10 +60,12 @@ def process_pipeline(job_id: str, session_id: str) -> None:
     try:
         jobs[job_id]["status"] = "processing"
         jobs[job_id]["field_id"] = field_id
+        tracker.update(job_id, "starting", 0, "Initializing pipeline...")
 
         # --- Stage 1: Stitching ---
         jobs[job_id]["stage"] = "stitching"
         logger.info(f"Job {job_id} - Stage: stitching")
+        tracker.update(job_id, "stitching", 10, "Stitching aerial images...")
         try:
             from processing.stitch import OrthoStitcher
             stitcher = OrthoStitcher(output_dir)
@@ -94,6 +97,7 @@ def process_pipeline(job_id: str, session_id: str) -> None:
         # --- Stage 2: Index Generation ---
         jobs[job_id]["stage"] = "indexing"
         logger.info(f"Job {job_id} - Stage: indexing")
+        tracker.update(job_id, "indexing", 40, "Computing vegetation indices...")
         if ortho_path and os.path.exists(ortho_path):
             try:
                 from processing.index import VegetationIndexCalculator
@@ -114,6 +118,7 @@ def process_pipeline(job_id: str, session_id: str) -> None:
         # --- Stage 3: Zone Classification ---
         jobs[job_id]["stage"] = "zones"
         logger.info(f"Job {job_id} - Stage: zones")
+        tracker.update(job_id, "zones", 60, "Classifying stress zones...")
         if index_path and os.path.exists(index_path):
             try:
                 from processing.zones import ZoneClassifier
@@ -125,6 +130,7 @@ def process_pipeline(job_id: str, session_id: str) -> None:
         # --- Stage 4: Disease Detection ---
         jobs[job_id]["stage"] = "disease_detection"
         logger.info(f"Job {job_id} - Stage: disease detection")
+        tracker.update(job_id, "disease_detection", 80, "Running AI disease detection...")
         if os.path.exists(config.CNN_MODEL_PATH) and ortho_path:
             try:
                 from processing.disease import DiseaseDetector
@@ -156,6 +162,7 @@ def process_pipeline(job_id: str, session_id: str) -> None:
         # --- Stage 5: Report Generation ---
         jobs[job_id]["stage"] = "report"
         logger.info(f"Job {job_id} - Stage: report generation")
+        tracker.update(job_id, "report", 90, "Generating PDF report...")
         try:
             from processing.report import ReportGenerator
             template_dir = os.path.join(os.path.dirname(__file__), "templates")
@@ -172,6 +179,7 @@ def process_pipeline(job_id: str, session_id: str) -> None:
 
         jobs[job_id]["status"] = "complete"
         jobs[job_id]["stage"] = "done"
+        tracker.update(job_id, "complete", 100, "Analysis complete!")
         logger.info(f"Job {job_id} completed successfully")
     except Exception as e:
         logger.error(f"Job {job_id} failed: {str(e)}", exc_info=True)
@@ -240,6 +248,22 @@ def get_status(job_id):
     if job_id not in jobs:
         return jsonify({"error": "Job not found"}), 404
     return jsonify(jobs[job_id]), 200
+
+
+@app.route("/api/status/<job_id>/stream", methods=["GET"])
+def stream_status(job_id):
+    """Stream real-time job progress updates via SSE."""
+    if job_id not in jobs:
+        return jsonify({"error": "Job not found"}), 404
+    
+    return Response(
+        tracker.stream(job_id),
+        mimetype="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "X-Accel-Buffering": "no"
+        }
+    )
 
 
 @app.route("/api/field/<field_id>/index.tif", methods=["GET"])
