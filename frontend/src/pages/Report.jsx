@@ -41,6 +41,10 @@ export default function Report() {
     window.print();
   };
 
+  const handleDownloadFarmerReport = () => {
+    window.open(`/api/video/${fieldId}/report`, '_blank');
+  };
+
   if (loading) {
     return (
       <div style={{ padding: '4rem', textAlign: 'center' }}>
@@ -63,9 +67,14 @@ export default function Report() {
           <h1>📋 Field Report</h1>
           <p className="report-subtitle">Comprehensive analysis summary for Session: <strong>{fieldId?.slice(0, 8)}...</strong></p>
         </div>
-        <button className="btn btn-primary" onClick={handleExportPdf}>
-          🖨️ Print / Export PDF
-        </button>
+        <div style={{ display: 'flex', gap: '1rem' }}>
+          <button className="btn btn-primary" onClick={handleDownloadFarmerReport}>
+            📄 Download Farmer Report
+          </button>
+          <button className="btn btn-secondary" onClick={handleExportPdf}>
+            🖨️ Print Web View
+          </button>
+        </div>
       </div>
 
       <div className="report-grid">

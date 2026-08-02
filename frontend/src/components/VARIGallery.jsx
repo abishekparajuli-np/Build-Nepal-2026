@@ -26,6 +26,31 @@ export default function VARIGallery({ sessionId }) {
       });
   }, [sessionId]);
 
+  // Keyboard navigation for arrow keys
+  useEffect(() => {
+    if (!selectedImage || heatmaps.length === 0) return;
+
+    const handleKeyPress = (e) => {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+        // Next image
+        e.preventDefault();
+        const nextIdx = (selectedImage.idx + 1) % heatmaps.length;
+        setSelectedImage({ filename: heatmaps[nextIdx], idx: nextIdx });
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+        // Previous image
+        e.preventDefault();
+        const prevIdx = (selectedImage.idx - 1 + heatmaps.length) % heatmaps.length;
+        setSelectedImage({ filename: heatmaps[prevIdx], idx: prevIdx });
+      } else if (e.key === 'Escape') {
+        // Close modal
+        setSelectedImage(null);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [selectedImage, heatmaps]);
+
   if (loading) {
     return (
       <div style={{ textAlign: 'center', padding: '2rem' }}>
@@ -189,6 +214,67 @@ export default function VARIGallery({ sessionId }) {
                 boxShadow: '0 20px 60px rgba(0,0,0,0.5)'
               }}
             />
+            
+            {/* Previous Button */}
+            <button
+              onClick={() => {
+                const prevIdx = (selectedImage.idx - 1 + heatmaps.length) % heatmaps.length;
+                setSelectedImage({ filename: heatmaps[prevIdx], idx: prevIdx });
+              }}
+              style={{
+                position: 'absolute',
+                left: '-60px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                background: 'rgba(255,255,255,0.9)',
+                border: 'none',
+                width: '50px',
+                height: '50px',
+                borderRadius: '50%',
+                fontSize: '1.5rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'all 0.2s'
+              }}
+              onMouseEnter={(e) => e.target.style.transform = 'translateY(-50%) scale(1.1)'}
+              onMouseLeave={(e) => e.target.style.transform = 'translateY(-50%) scale(1)'}
+            >
+              ←
+            </button>
+
+            {/* Next Button */}
+            <button
+              onClick={() => {
+                const nextIdx = (selectedImage.idx + 1) % heatmaps.length;
+                setSelectedImage({ filename: heatmaps[nextIdx], idx: nextIdx });
+              }}
+              style={{
+                position: 'absolute',
+                right: '-60px',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                background: 'rgba(255,255,255,0.9)',
+                border: 'none',
+                width: '50px',
+                height: '50px',
+                borderRadius: '50%',
+                fontSize: '1.5rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                transition: 'all 0.2s'
+              }}
+              onMouseEnter={(e) => e.target.style.transform = 'translateY(-50%) scale(1.1)'}
+              onMouseLeave={(e) => e.target.style.transform = 'translateY(-50%) scale(1)'}
+            >
+              →
+            </button>
+            
             <div style={{
               position: 'absolute',
               bottom: '-50px',
@@ -202,7 +288,11 @@ export default function VARIGallery({ sessionId }) {
               whiteSpace: 'nowrap'
             }}>
               Frame {selectedImage.idx + 1} of {heatmaps.length}
+              <div style={{ fontSize: '0.7rem', fontWeight: 'normal', marginTop: '0.25rem', color: '#666' }}>
+                Use ← → arrow keys to navigate
+              </div>
             </div>
+            
             <button
               onClick={() => setSelectedImage(null)}
               style={{

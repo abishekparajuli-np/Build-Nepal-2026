@@ -53,7 +53,7 @@ export default function FlightControl() {
           clearInterval(pollRef.current);
           setProgress(100);
           setStage('Complete!');
-          localStorage.setItem('farmwatch_session', sessionId);
+          localStorage.setItem('kosero_session', sessionId);
           setTimeout(() => navigate(`/dashboard/${sessionId}`), 800);
         } else if (data.status === 'failed') {
           clearInterval(pollRef.current);

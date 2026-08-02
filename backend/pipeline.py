@@ -1,5 +1,5 @@
 """
-FarmWatch Video Analysis Pipeline Orchestrator.
+KOSERO Video Analysis Pipeline Orchestrator.
 
 Processes drone video footage through:
   1. Frame extraction (with blur/duplicate rejection)
@@ -83,7 +83,7 @@ def run_pipeline(args) -> Dict[str, Any]:
     stages.append("Summary Report")
     
     logger.info("=" * 60)
-    logger.info("FarmWatch Video Analysis Pipeline")
+    logger.info("KOSERO Video Analysis Pipeline")
     logger.info("=" * 60)
     logger.info(f"Input: {input_path}")
     logger.info(f"Output: {output_dir}")
@@ -352,7 +352,7 @@ def run_pipeline(args) -> Dict[str, Any]:
 def main():
     """CLI entry point."""
     parser = argparse.ArgumentParser(
-        description="FarmWatch Video Analysis Pipeline — "
+        description="KOSERO Video Analysis Pipeline — "
                     "3D Reconstruction + VARI Vegetation Analysis",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""

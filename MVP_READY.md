@@ -1,9 +1,9 @@
-# ✅ FarmWatch MVP - Production Ready
+# ✅ KOSERO MVP - Production Ready
 
 ## Project Structure
 
 ```
-FarmWatch/
+KOSERO/
 ├── README.md                      # Main documentation
 ├── PITCH_DECK.md                  # Hackathon presentation guide
 ├── THERMAL_INTEGRATION.md         # Thermal feature docs
@@ -309,4 +309,4 @@ cd frontend && npm install
 
 ---
 
-**FarmWatch is production-ready for hackathon demo! 🚀**
+**KOSERO is production-ready for hackathon demo! 🚀**

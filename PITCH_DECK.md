@@ -1,4 +1,4 @@
-# FarmWatch Pitch Deck
+# KOSERO Pitch Deck
 ## 2-Minute Hackathon Presentation
 
 ---
@@ -19,7 +19,7 @@
 
 ## Slide 2: Our Solution (20 seconds)
 
-**FarmWatch = Your Drone + Our AI**
+**KOSERO = Your Drone + Our AI**
 
 Fly a simple $99 drone over your field, and in 5 minutes get:
 
@@ -125,11 +125,11 @@ Drone Footage → Frame Extraction → 3D Reconstruction (COLMAP)
 ## Slide 8: The Ask (5 seconds)
 
 **We're looking for:**
-- 🤝 **Agricultural partners** to pilot FarmWatch
+- 🤝 **Agricultural partners** to pilot KOSERO
 - 💰 **Seed funding** to scale across Nepal
 - 🎓 **Mentorship** from agtech experts
 
-**Contact:** farmwatch@buildnepal.com
+**Contact:** kosero@buildnepal.com
 
 ---
 
@@ -165,7 +165,7 @@ Drone Footage → Frame Extraction → 3D Reconstruction (COLMAP)
 
 ### Team
 
-**FarmWatch Team**
+**KOSERO Team**
 - Computer Vision Engineer
 - Full-Stack Developer
 - Agronomist Advisor
@@ -194,13 +194,13 @@ All demo data is synthetic but representative of real agricultural surveys:
 ### Demo Script
 1. "Let me show you how this works in real life."
 2. [Upload video] "I'm uploading drone footage from a wheat field."
-3. [Show progress] "Watch as FarmWatch analyzes every frame..."
+3. [Show progress] "Watch as KOSERO analyzes every frame..."
 4. [Show map] "Here's the field. Red zones are stressed, green are healthy."
 5. [Zoom in] "This section has early-stage wheat rust. The farmer can treat it today."
 6. [Show report] "And here's the PDF report the farmer gets on their phone."
 
 ### Closing
-"FarmWatch isn't just a hackathon project—it's a solution that real farmers need today. With your support, we can bring precision agriculture to millions of smallholder farmers across South Asia."
+"KOSERO isn't just a hackathon project—it's a solution that real farmers need today. With your support, we can bring precision agriculture to millions of smallholder farmers across South Asia."
 
 ---
 
@@ -222,7 +222,7 @@ A: Agricultural cooperatives can run analyses for groups of farmers. One coopera
 A: Processing requires cloud/server initially, but we're working on on-device inference for offline use.
 
 **Q: How does pricing compare to competitors?**
-A: Traditional aerial surveys cost $200-500/hectare. FarmWatch costs $9/month unlimited. 20-50x cheaper.
+A: Traditional aerial surveys cost $200-500/hectare. KOSERO costs $9/month unlimited. 20-50x cheaper.
 
 ---
 

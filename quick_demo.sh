@@ -1,10 +1,10 @@
 #!/bin/bash
 # Quick Demo Setup Script for Hackathon Judges
-# This sets up everything needed to run FarmWatch in 60 seconds
+# This sets up everything needed to run KOSERO in 60 seconds
 
 set -e
 
-echo "🚀 FarmWatch Quick Demo Setup"
+echo "🚀 KOSERO Quick Demo Setup"
 echo "================================"
 echo ""
 
@@ -63,7 +63,7 @@ echo ""
 echo "🎉 Setup complete! Starting servers..."
 echo ""
 echo "================================"
-echo "FarmWatch is starting..."
+echo "KOSERO is starting..."
 echo "================================"
 echo ""
 echo "Backend API: http://localhost:5001"

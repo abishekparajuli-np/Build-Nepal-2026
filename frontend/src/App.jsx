@@ -6,6 +6,7 @@ import FlightControl from './pages/FlightControl';
 import Dashboard from './pages/Dashboard';
 import MapView from './pages/MapView';
 import ThermalDashboard from './pages/ThermalDashboard';
+import ThermalStreamMonitor from './pages/ThermalStreamMonitor';
 import Report from './pages/Report';
 
 function App() {
@@ -23,7 +24,7 @@ function App() {
           <Route path="/upload" element={<FlightControl />} />
           <Route path="/dashboard/:fieldId" element={<Dashboard />} />
           <Route path="/map/:fieldId" element={<MapView />} />
-          <Route path="/thermal" element={<ThermalDashboard />} />
+          <Route path="/thermal" element={<ThermalStreamMonitor />} />
           <Route path="/report/:fieldId" element={<Report />} />
         </Routes>
       </main>

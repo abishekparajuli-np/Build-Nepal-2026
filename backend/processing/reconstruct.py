@@ -1,5 +1,5 @@
 """
-3D Reconstruction module for FarmWatch.
+3D Reconstruction module for KOSERO.
 Implements Structure-from-Motion (SfM) using OpenCV for feature extraction,
 matching, pose estimation, and triangulation. Outputs PLY point clouds
 with optional VARI-based vertex coloring.

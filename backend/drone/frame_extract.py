@@ -1,5 +1,5 @@
 """
-Frame extraction module for FarmWatch.
+Frame extraction module for KOSERO.
 Extracts frames from drone video, rejects blurry and near-duplicate frames.
 Supports FFmpeg and OpenCV VideoCapture fallback.
 """

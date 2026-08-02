@@ -32,10 +32,10 @@ export default function Landing() {
             WebkitTextFillColor: 'transparent',
             marginBottom: '1rem',
             filter: 'drop-shadow(2px 4px 6px rgba(0,0,0,0.1))'
-          }}>FarmWatch</h1>
+          }}>KOSERO</h1>
           <p style={{ fontSize: '1.5rem', color: 'var(--color-dark)', maxWidth: '600px', margin: '0 auto 3rem' }}>
             Next-generation drone-based precision agriculture. 
-            Analyze crop health, detect diseases, and thermal imaging in real-time.
+            Analyze crop health, 3D mapping, and thermal imaging in real-time.
           </p>
         </motion.div>
 
@@ -61,7 +61,7 @@ export default function Landing() {
           justifyContent: 'center',
           padding: '0 2rem' 
         }}>
-          {['Vegetation Analysis', 'Disease Detection', 'Thermal Imaging'].map((feature, i) => (
+          {['3D Mapping', 'VARI Analysis', 'Thermal Imaging'].map((feature, i) => (
             <motion.div 
               key={feature}
               className="glass-panel"
@@ -71,7 +71,7 @@ export default function Landing() {
               style={{ padding: '2rem', width: '250px' }}
             >
               <h3 style={{ color: 'var(--color-forest)', marginBottom: '1rem' }}>{feature}</h3>
-              <p style={{ fontSize: '0.9rem' }}>Advanced AI-driven insights to maximize your yield and protect your crops.</p>
+              <p style={{ fontSize: '0.9rem' }}>Advanced precision agriculture technology to maximize your yield and monitor crop health.</p>
             </motion.div>
           ))}
         </div>

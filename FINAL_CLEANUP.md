@@ -1,7 +1,7 @@
 # Final MVP Cleanup - Complete
 
 ## Summary
-FarmWatch has been thoroughly cleaned and updated to accurately reflect the working MVP features. All references to non-existent AI disease detection have been removed, and the project now presents a professional, truthful demo.
+KOSERO has been thoroughly cleaned and updated to accurately reflect the working MVP features. All references to non-existent AI disease detection have been removed, and the project now presents a professional, truthful demo.
 
 ## Changes Made
 

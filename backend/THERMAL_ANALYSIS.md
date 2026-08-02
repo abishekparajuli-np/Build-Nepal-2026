@@ -2,7 +2,7 @@
 
 ## Overview
 
-FarmWatch includes comprehensive thermal analysis capabilities for monitoring plant water stress using the **Crop Water Stress Index (CWSI)** and other thermal indices. This module supports real-time streaming thermal cameras (like HikVision thermal cams) as well as static thermal image analysis.
+KOSERO includes comprehensive thermal analysis capabilities for monitoring plant water stress using the **Crop Water Stress Index (CWSI)** and other thermal indices. This module supports real-time streaming thermal cameras (like HikVision thermal cams) as well as static thermal image analysis.
 
 ## Features
 
@@ -250,7 +250,7 @@ For accurate CWSI, calibrate baselines to your specific conditions:
 
 ## Integration with Flask API
 
-The thermal analysis is integrated into the FarmWatch backend API:
+The thermal analysis is integrated into the KOSERO backend API:
 
 ### Upload Thermal Image
 
@@ -398,12 +398,12 @@ Plant water stress affects:
 
 ## License
 
-This thermal analysis module is part of FarmWatch and is licensed under the MIT License.
+This thermal analysis module is part of KOSERO and is licensed under the MIT License.
 
 ## Support
 
 For issues, questions, or contributions:
-- GitHub Issues: [Build-Nepal-2026 Issues](https://github.com/BuildNepal-2026/FarmWatch/issues)
+- GitHub Issues: [Build-Nepal-2026 Issues](https://github.com/BuildNepal-2026/KOSERO/issues)
 - Documentation: This file
 - Example code: See `thermal_monitor.py` and test scripts
 

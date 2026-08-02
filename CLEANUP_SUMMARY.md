@@ -158,7 +158,7 @@ frontend/
 ## What Judges Will See:
 
 ```
-FarmWatch/
+KOSERO/
 ├── README.md           ← Main docs
 ├── PITCH_DECK.md       ← Presentation
 ├── quick_demo.sh       ← Easy start

@@ -2,7 +2,7 @@
 
 ## What's Been Done
 
-Your thermal analysis with CWSI calculation is now fully integrated into your existing FarmWatch application.
+Your thermal analysis with CWSI calculation is now fully integrated into your existing KOSERO application.
 
 ## How to Use
 
@@ -134,7 +134,7 @@ POST   /api/thermal-stream/{id}/roi           - Set region of interest
 
 ## That's It!
 
-Your thermal analysis is now **fully integrated** into your existing FarmWatch application. Just navigate to the Thermal Analysis page in your app!
+Your thermal analysis is now **fully integrated** into your existing KOSERO application. Just navigate to the Thermal Analysis page in your app!
 
 ---
 

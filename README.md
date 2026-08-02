@@ -1,4 +1,4 @@
-# 🌾 FarmWatch — Precision Agriculture Platform
+# 🌾 KOSERO — Precision Agriculture Platform
 
 [![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-orange.svg)](https://pytorch.org/)
@@ -8,7 +8,7 @@
 
 > **Turn your $99 drone into a precision agriculture platform. Get instant crop health insights, 3D field mapping, and thermal stress monitoring—all from your phone.**
 
-**FarmWatch** transforms affordable consumer drones into powerful agricultural monitoring systems. Upload drone footage and get comprehensive crop intelligence in minutes: 3D field reconstruction, vegetation health analysis (VARI), thermal water stress monitoring, and detailed field reports.
+**KOSERO** transforms affordable consumer drones into powerful agricultural monitoring systems. Upload drone footage and get comprehensive crop intelligence in minutes: 3D field reconstruction, vegetation health analysis (VARI), thermal water stress monitoring, and detailed field reports.
 
 ## 🎥 Live Demo
 
@@ -17,8 +17,8 @@
 ## ⚡ Quick Start (60 Seconds)
 
 ```bash
-git clone https://github.com/BuildNepal-2026/FarmWatch.git
-cd FarmWatch
+git clone https://github.com/BuildNepal-2026/KOSERO.git
+cd KOSERO
 chmod +x quick_demo.sh
 ./quick_demo.sh
 ```
@@ -27,7 +27,7 @@ Then open **http://localhost:5173** and click "View Live Demo"
 
 ---
 
-## 💡 Why FarmWatch?
+## 💡 Why KOSERO?
 
 ### The Problem
 - 🌾 **40% crop loss** due to disease and undetected stress
@@ -36,7 +36,7 @@ Then open **http://localhost:5173** and click "View Live Demo"
 - 🚫 **Most farmers** can't afford precision agriculture tech
 
 ### Our Solution
-FarmWatch makes precision agriculture accessible with:
+KOSERO makes precision agriculture accessible with:
 - ✅ Works with **any consumer drone** ($99+)
 - ✅ **3D field reconstruction** with vegetation indices (VARI)
 - ✅ **Thermal stress monitoring** (CWSI)
@@ -74,7 +74,7 @@ FarmWatch makes precision agriculture accessible with:
                                         |
                                         v
 +---------------------------------------+---------------------------------------+
-|                           FARMWATCH BACKEND ENGINE                            |
+|                           KOSERO BACKEND ENGINE                            |
 |                                                                               |
 |  +--------------------------+  +-------------------+  +--------------------+  |
 |  | Video Upload Handler     |  | 3D Reconstruction |  | Vegetation Index   |  |
@@ -164,7 +164,7 @@ Navigate to `http://127.0.0.1:8000` in your web browser.
 
 ## Thermal Analysis & CWSI Monitoring
 
-FarmWatch includes real-time thermal analysis for monitoring plant water stress using thermal cameras. The system computes the **Crop Water Stress Index (CWSI)** and other thermal indices to detect irrigation needs before visible stress symptoms appear.
+KOSERO includes real-time thermal analysis for monitoring plant water stress using thermal cameras. The system computes the **Crop Water Stress Index (CWSI)** and other thermal indices to detect irrigation needs before visible stress symptoms appear.
 
 ### Features
 - **Real-time CWSI calculation** from thermal camera streams
@@ -221,7 +221,7 @@ curl http://localhost:5001/api/thermal/{session_id}/analysis
 
 ## Demo Data Instructions
 
-To test FarmWatch without a physical drone:
+To test KOSERO without a physical drone:
 
 1. **Sample Survey Video:** Place drone video footage (MP4 format) in project root for testing frame extraction
 2. **View Demo Field:** Navigate to `http://localhost:5173/dashboard/230e0088-1e8a-485b-9f0c-81ca7e85285d` after starting the app to see pre-processed 3D point cloud and VARI analysis
@@ -231,7 +231,7 @@ To test FarmWatch without a physical drone:
 ## Known Limitations
 
 1. **RGB Camera Only (Pseudo-NDVI / VARI):**
-   Standard consumer drones (e.g., DJI Tello) capture RGB imagery without Near-Infrared (NIR) sensors. FarmWatch computes the **Visible Atmospherically Resistant Index (VARI)**:
+   Standard consumer drones (e.g., DJI Tello) capture RGB imagery without Near-Infrared (NIR) sensors. KOSERO computes the **Visible Atmospherically Resistant Index (VARI)**:
    $$\text{VARI} = \frac{R_{\text{Green}} - R_{\text{Red}}}{R_{\text{Green}} + R_{\text{Red}} - R_{\text{Blue}}}$$
    VARI acts as a strong proxy for vegetation greenness and canopy cover, but does not substitute true multispectral NIR/RedEdge NDVI for early sub-visual stress detection.
 
@@ -246,10 +246,76 @@ To test FarmWatch without a physical drone:
 ## Team & Credits
 
 - **BuildNepal 2026 Initiative**
-- **FarmWatch Core Engineering Team**
+- **KOSERO Core Engineering Team**
 - PlantVillage Dataset provided by Penn State University & AI for Good Initiative.
 
 ---
 
 *Licensed under the [MIT License](LICENSE).*
 # Build-Nepal-2026
+
+
+---
+
+## 🌡️ NEW: Live Thermal Camera Streaming
+
+KOSERO now supports **real-time thermal monitoring** from thermal cameras!
+
+### Features
+- 📹 **Live video streaming** from thermal cameras (HikVision, FLIR, USB)
+- 🎯 **Interactive ROI selection** - click & drag to analyze specific areas
+- 📊 **Real-time CWSI monitoring** - instant water stress detection
+- 🎨 **Professional dashboard** - CWSI gauge, stress ladder, temperature stats
+- 📈 **Session statistics** - FPS monitoring, min/max tracking
+- 💾 **CSV export** - download analysis history
+
+### Two Modes
+
+#### 1. Upload Mode (`/thermal`)
+- Upload thermal images for analysis
+- Interactive ROI selection
+- CWSI calculation and stress assessment
+- AI-powered diagnosis with Groq LLaMA
+- **Perfect for offline analysis**
+
+#### 2. Live Stream Mode (`/thermal/stream`)
+- Connect to thermal camera (RTSP/HTTP/USB)
+- Real-time CWSI monitoring (updates every second)
+- Live stress level detection
+- Professional monitoring dashboard
+- **Perfect for continuous field monitoring**
+
+### Supported Cameras
+- HikVision thermal cameras (HTTP-FLV)
+- FLIR thermal cameras (RTSP)
+- USB thermal cameras
+- IP cameras with MJPEG streams
+
+### Quick Start
+```bash
+# Start backend
+cd backend && python app.py
+
+# Start frontend (new terminal)
+cd frontend && npm run dev
+
+# Access thermal monitoring
+open http://localhost:5173/thermal
+open http://localhost:5173/thermal/stream
+```
+
+### Documentation
+- 📖 **[Live Streaming Guide](THERMAL_LIVE_STREAMING.md)** - Complete implementation details
+- 🚀 **[Quick Start Guide](START_THERMAL_SYSTEM.md)** - Get running in 5 minutes
+- 🎥 **[OpenCV Reference](backend/processing/thermal_ui.py)** - Desktop UI reference
+
+### CWSI Stress Levels
+| Range     | Level          | Action                    |
+|-----------|----------------|---------------------------|
+| 0.0 - 0.2 | 🟢 No Stress   | Healthy, well-watered     |
+| 0.2 - 0.4 | 🟡 Mild        | Monitor closely           |
+| 0.4 - 0.6 | 🟠 Moderate    | Irrigation recommended    |
+| 0.6 - 0.8 | 🔴 High        | Irrigate immediately      |
+| 0.8 - 1.0 | 🔴 Severe      | **CRITICAL** - Act now    |
+
+---
