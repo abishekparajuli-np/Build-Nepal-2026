@@ -1,5 +1,5 @@
 """
-FarmWatch backend Flask application.
+KOSERO backend Flask application.
 Handles API endpoints, uploads, and background processing jobs.
 """
 import os
@@ -24,6 +24,9 @@ logger = logging.getLogger(__name__)
 
 # Global jobs tracking dict
 jobs: Dict[str, Dict[str, Any]] = {}
+
+# Global thermal streams tracking
+thermal_streams: Dict[str, Dict[str, Any]] = {}
 
 # Ensure directories exist
 os.makedirs(config.UPLOAD_DIR, exist_ok=True)
@@ -301,7 +304,7 @@ def get_report(field_id):
         return jsonify({"error": "Report not found. Run processing first."}), 404
     return send_file(filepath, mimetype="application/pdf",
                      as_attachment=True,
-                     download_name=f"farmwatch-report-{field_id}.pdf")
+                     download_name=f"kosero-report-{field_id}.pdf")
 
 
 @app.route("/api/field/<field_id>/pointcloud", methods=["GET"])
@@ -312,7 +315,7 @@ def get_pointcloud(field_id):
         return jsonify({"error": "Point cloud not found."}), 404
     return send_file(filepath, mimetype="application/octet-stream",
                      as_attachment=True,
-                     download_name=f"farmwatch-pointcloud-{field_id}.ply")
+                     download_name=f"kosero-pointcloud-{field_id}.ply")
 
 
 # ========== VIDEO ANALYSIS PIPELINE ENDPOINTS ==========
@@ -570,7 +573,135 @@ def get_vari_pointcloud(session_id):
         return jsonify({"error": "VARI point cloud not found."}), 404
     return send_file(filepath, mimetype="application/octet-stream",
                      as_attachment=True,
-                     download_name=f"farmwatch-pointcloud-vari-{session_id}.ply")
+                     download_name=f"kosero-pointcloud-vari-{session_id}.ply")
+
+
+@app.route("/api/video/<session_id>/report", methods=["GET"])
+def generate_farmer_report(session_id):
+    """Generate and serve comprehensive farmer-friendly PDF report."""
+    try:
+        from processing.report import ReportGenerator
+        from datetime import datetime
+        import glob
+        
+        logger.info(f"Starting report generation for session: {session_id}")
+        
+        output_dir = os.path.join(config.PROCESSED_DIR, session_id)
+        
+        # Check if session exists
+        if not os.path.exists(output_dir):
+            logger.error(f"Session directory not found: {output_dir}")
+            return jsonify({"error": "Session not found"}), 404
+        
+        # Load VARI summary
+        vari_summary_path = os.path.join(output_dir, "vari", "vari_summary.json")
+        if not os.path.exists(vari_summary_path):
+            logger.error(f"VARI summary not found: {vari_summary_path}")
+            return jsonify({"error": "VARI analysis not complete. Please wait for processing to finish."}), 404
+        
+        logger.info(f"Loading VARI summary from: {vari_summary_path}")
+        with open(vari_summary_path, 'r') as f:
+            vari_summary = json.load(f)
+        
+        # Find original frames and heatmaps
+        frames_dir = os.path.join(output_dir, "frames")
+        heatmap_dir = os.path.join(output_dir, "vari", "vari_heatmaps")
+        
+        # Get representative heatmap for summary
+        vari_heatmap = None
+        thermal_map = None
+        
+        if os.path.exists(heatmap_dir):
+            heatmaps = sorted([f for f in os.listdir(heatmap_dir) if f.endswith('.png')])
+            if heatmaps:
+                # Use middle frame as representative
+                mid_idx = len(heatmaps) // 2
+                vari_heatmap = os.path.join(heatmap_dir, heatmaps[mid_idx])
+                logger.info(f"Representative heatmap: {vari_heatmap}")
+        
+        # Collect frame comparisons (original vs analyzed)
+        frame_comparisons = []
+        if os.path.exists(frames_dir) and os.path.exists(heatmap_dir):
+            original_frames = sorted([f for f in os.listdir(frames_dir) 
+                                     if f.lower().endswith(('.png', '.jpg', '.jpeg'))])
+            heatmap_frames = sorted([f for f in os.listdir(heatmap_dir) if f.endswith('.png')])
+            
+            logger.info(f"Found {len(original_frames)} original frames, {len(heatmap_frames)} heatmaps")
+            
+            # Take every 3rd frame to avoid too many images (max 5 comparisons)
+            step = max(1, len(original_frames) // 5)
+            for i in range(0, min(len(original_frames), len(heatmap_frames)), step):
+                if len(frame_comparisons) >= 5:
+                    break
+                frame_comparisons.append({
+                    'frame_number': i + 1,
+                    'original': os.path.join(frames_dir, original_frames[i]),
+                    'heatmap': os.path.join(heatmap_dir, heatmap_frames[i])
+                })
+            logger.info(f"Prepared {len(frame_comparisons)} frame comparisons")
+        
+        # Try to load thermal data if available
+        thermal_data = None
+        thermal_analysis_path = os.path.join(output_dir, "thermal_analysis.json")
+        if os.path.exists(thermal_analysis_path):
+            with open(thermal_analysis_path, 'r') as f:
+                thermal_data = json.load(f)
+            logger.info("Loaded thermal data")
+        
+        # Prepare report data
+        report_data = {
+            'field_id': session_id,
+            'date': datetime.now().strftime("%Y-%m-%d"),
+            'vari_summary': vari_summary,
+            'thermal_data': thermal_data,
+            'vari_heatmap': vari_heatmap,
+            'thermal_map': thermal_map,
+            'frame_count': vari_summary.get('frame_count', 0),
+            'frame_comparisons': frame_comparisons,
+        }
+        
+        # Generate PDF/HTML
+        report_path = os.path.join(output_dir, "farmer_report.pdf")
+        
+        # Use absolute path for template directory
+        template_dir = os.path.join(os.path.dirname(__file__), "templates")
+        logger.info(f"Template directory: {template_dir}")
+        
+        if not os.path.exists(template_dir):
+            logger.error(f"Template directory not found: {template_dir}")
+            return jsonify({"error": f"Template directory not found: {template_dir}"}), 500
+        
+        template_file = os.path.join(template_dir, "farmer_report.html")
+        if not os.path.exists(template_file):
+            logger.error(f"Template file not found: {template_file}")
+            return jsonify({"error": f"Template file not found: {template_file}"}), 500
+        
+        logger.info("Initializing report generator...")
+        generator = ReportGenerator(template_dir=template_dir)
+        
+        logger.info("Generating report...")
+        pdf_bytes = generator.generate(report_data, report_path)
+        
+        if not pdf_bytes:
+            logger.error("Report generation returned empty bytes")
+            return jsonify({"error": "Failed to generate report - empty output"}), 500
+        
+        logger.info(f"Report generated successfully: {len(pdf_bytes)} bytes")
+        
+        # Determine if it's HTML or PDF based on content
+        is_html = pdf_bytes.startswith(b'<!DOCTYPE') or pdf_bytes.startswith(b'<html')
+        logger.info(f"Report type: {'HTML' if is_html else 'PDF'}")
+        
+        return send_file(
+            report_path,
+            mimetype="text/html" if is_html else "application/pdf",
+            as_attachment=not is_html,  # View HTML in browser, download PDF
+            download_name=f"kosero-field-report-{session_id[:8]}.{'html' if is_html else 'pdf'}"
+        )
+        
+    except Exception as e:
+        logger.exception(f"Report generation failed for session {session_id}")
+        return jsonify({"error": f"Report generation failed: {str(e)}"}), 500
 
 
 @app.route("/api/thermal/upload", methods=["POST"])
@@ -810,8 +941,8 @@ def generate_thermal_frames(stream_id):
             # Analyze frame
             analysis = analyzer.analyze_frame(frame, roi=roi)
             
-            # Render UI
-            display_frame = ui.render(frame, analysis)
+            # Render frame only (no panel overlay - the web frontend has its own side panel)
+            display_frame = ui.render_frame_only(frame, analysis)
             
             # Encode frame as JPEG
             ret, buffer = cv2.imencode('.jpg', display_frame, [cv2.IMWRITE_JPEG_QUALITY, 85])
@@ -841,5 +972,5 @@ def thermal_stream_video(stream_id):
 
 
 if __name__ == "__main__":
-    logger.info("Starting FarmWatch API server on http://0.0.0.0:5001")
+    logger.info("Starting KOSERO API server on http://0.0.0.0:5001")
     app.run(host="0.0.0.0", port=5001, debug=True, threaded=True)

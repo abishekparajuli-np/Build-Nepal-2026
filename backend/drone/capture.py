@@ -1,5 +1,5 @@
 """
-DJI Tello flight control and capture module for FarmWatch.
+DJI Tello flight control and capture module for KOSERO.
 Implements a lawnmower grid flight pattern and background frame capture.
 """
 import os

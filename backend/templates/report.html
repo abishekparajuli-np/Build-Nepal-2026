@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>FarmWatch Report</title>
+    <title>KOSERO Report</title>
     <style>
         @page {
             size: A4;
             margin: 20mm;
-            @top-right { content: "FarmWatch Analysis Report"; font-size: 10pt; color: #228B22; }
+            @top-right { content: "KOSERO Analysis Report"; font-size: 10pt; color: #228B22; }
             @bottom-center { content: counter(page); }
         }
         body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; color: #333; line-height: 1.5; }
@@ -25,7 +25,7 @@
 <body>
 
 <header>
-    <h1>FarmWatch Analysis Report</h1>
+    <h1>KOSERO Analysis Report</h1>
     <p>Field ID: {{ field_id | default('Unknown Field') }} | Date: {{ date | default('2026-08-01') }}</p>
 </header>
 

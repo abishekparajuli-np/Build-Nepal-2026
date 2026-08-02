@@ -1,5 +1,5 @@
 """
-Zone classification module for FarmWatch.
+Zone classification module for KOSERO.
 """
 import logging
 import uuid

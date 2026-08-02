@@ -1,4 +1,4 @@
-# FarmWatch Backend Dependencies
+# KOSERO Backend Dependencies
 
 # Web Framework
 flask==3.0.0

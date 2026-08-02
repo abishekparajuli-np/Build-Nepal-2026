@@ -1,5 +1,5 @@
 """
-FarmWatch backend configuration module.
+KOSERO backend configuration module.
 Contains paths, thresholds, models, and enum definitions.
 """
 import os

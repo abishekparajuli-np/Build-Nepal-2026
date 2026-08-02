@@ -1,5 +1,6 @@
 import React from 'react';
 import { NavLink, useParams, useLocation } from 'react-router-dom';
+import koseroLogo from '../assests/logo.png';
 
 export default function Navbar() {
   const location = useLocation();
@@ -8,7 +9,7 @@ export default function Navbar() {
   const pathParts = location.pathname.split('/');
   const sessionId = (pathParts.length >= 3 && ['dashboard', 'map', 'report'].includes(pathParts[1]))
     ? pathParts[2]
-    : localStorage.getItem('farmwatch_session') || null;
+    : localStorage.getItem('kosero_session') || null;
 
   const toggleDarkMode = () => {
     if (document.documentElement.getAttribute('data-theme') === 'dark') {
@@ -20,7 +21,7 @@ export default function Navbar() {
 
   // Save session ID when we have one
   if (sessionId && sessionId !== 'null') {
-    localStorage.setItem('farmwatch_session', sessionId);
+    localStorage.setItem('kosero_session', sessionId);
   }
 
   const dashLink = sessionId ? `/dashboard/${sessionId}` : '/upload';
@@ -35,8 +36,9 @@ export default function Navbar() {
       borderLeft: 'none', borderRight: 'none', borderTop: 'none'
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-        <div style={{ width: '40px', height: '40px', backgroundColor: 'var(--color-meadow)', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 'bold' }}>FW</div>
-        <NavLink to="/" style={{ textDecoration: 'none' }}><h2 style={{ color: 'var(--color-forest)', margin: 0 }}>FarmWatch</h2></NavLink>
+        <NavLink to="/" style={{ textDecoration: 'none', display: 'flex', alignItems: 'center' }}>
+          <img src={koseroLogo} alt="KOSERO Logo" style={{ width: '120px', height: 'auto', objectFit: 'contain' }} />
+        </NavLink>
       </div>
 
       <div style={{ display: 'flex', gap: '2rem', alignItems: 'center' }}>

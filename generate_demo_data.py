@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-generate_demo_data.py — Creates synthetic demo data for FarmWatch offline demos.
+generate_demo_data.py — Creates synthetic demo data for KOSERO offline demos.
 
 Generates:
   - demo_data/sample_ortho.tif     (synthetic 3-band RGB GeoTIFF)

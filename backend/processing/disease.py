@@ -1,5 +1,5 @@
 """
-Disease detection module for FarmWatch.
+Disease detection module for KOSERO.
 """
 import logging
 import json

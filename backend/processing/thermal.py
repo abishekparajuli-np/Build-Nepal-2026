@@ -1,5 +1,5 @@
 """
-Thermal analysis module for FarmWatch.
+Thermal analysis module for KOSERO.
 Supports CWSI calculation and other plant thermal indices from thermal camera streams.
 """
 import logging

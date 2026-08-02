@@ -1,5 +1,5 @@
 """
-Vegetation index computation module for FarmWatch.
+Vegetation index computation module for KOSERO.
 
 Contains two classes:
   - VegetationIndexCalculator: rasterio-based index computation from GeoTIFF

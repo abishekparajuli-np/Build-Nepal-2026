@@ -363,9 +363,33 @@ class ThermalMonitorUI:
         
         return panel
     
+    def render_frame_only(self, frame: np.ndarray, analysis: FrameAnalysis) -> np.ndarray:
+        """
+        Render only the video frame with ROI overlay (no side panel).
+        
+        Used by the web streaming endpoint where the React frontend
+        renders the monitor data in its own side panel.
+        
+        Args:
+            frame: Camera frame
+            analysis: Latest frame analysis
+            
+        Returns:
+            Frame with ROI overlay only (no panel)
+        """
+        # Keep original resolution for web streaming
+        frame_display = frame.copy()
+        
+        # Draw ROI overlay if set
+        self._draw_roi_overlay(frame_display)
+        
+        return frame_display
+
     def render(self, frame: np.ndarray, analysis: FrameAnalysis) -> np.ndarray:
         """
         Render complete UI (frame + panel).
+        
+        Used by the standalone desktop thermal_monitor.py.
         
         Args:
             frame: Camera frame

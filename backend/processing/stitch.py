@@ -1,5 +1,5 @@
 """
-Orthomosaic stitching module for FarmWatch.
+Orthomosaic stitching module for KOSERO.
 """
 import os
 import subprocess

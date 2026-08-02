@@ -120,6 +120,16 @@ h1, h2, h3, h4, h5, h6 {
   100% { transform: translate(110vw, 0) rotate(0deg); }
 }
 
+@keyframes droneHover {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-8px); }
+}
+
+@keyframes rotatePropeller {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;
